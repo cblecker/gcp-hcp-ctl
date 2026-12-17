@@ -20,7 +20,6 @@ make clean    # Remove build artifacts
 ## Project Structure
 
 ```text
-.github/workflows/    # GitHub Actions workflows (release artifact builds)
 cmd/
 ├── osd/              # Main CLI entry point (binary name: osd)
 └── ops/              # Standalone plugin entry point (future extraction)
