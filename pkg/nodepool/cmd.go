@@ -50,10 +50,6 @@ func NewNodePoolCmd(effective *config.Config) *cobra.Command {
 					if effective.Project == "" {
 						return fmt.Errorf("project is required (set --project, OSD_PROJECT, or project in config)")
 					}
-					// Create has a local output flag that shadows the root flag.
-					if !cmd.Flags().Changed("output") {
-						return cmd.Flags().Lookup("output").Value.Set(effective.Output)
-					}
 					return nil
 				}
 			}

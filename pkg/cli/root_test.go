@@ -584,6 +584,52 @@ func TestLoadConfigUpdatesPersistentOutputFlag(t *testing.T) {
 	}
 }
 
+// TestConfiguredOutputReachesLocalFlag verifies the loadConfig propagation
+// that lets subcommands with their own -o flag honor the configured output
+// format: those flags shadow the root's, so the resolved default must be
+// written into them, and an explicitly passed flag must win wherever it
+// appears on the command line.
+func TestConfiguredOutputReachesLocalFlag(t *testing.T) {
+	for _, tc := range []struct {
+		name, config, want string
+		args               []string
+	}{
+		{name: "config default applies", config: "output: json\n", args: []string{"probe"}, want: "json"},
+		{name: "explicit flag overrides config", config: "output: json\n", args: []string{"probe", "-o", "yaml"}, want: "yaml"},
+		{name: "flag before command overrides config", config: "output: json\n", args: []string{"-o", "yaml", "probe"}, want: "yaml"},
+		{name: "text default without config", config: "", args: []string{"probe"}, want: "text"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			configFile := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(configFile, []byte(tc.config), 0600); err != nil {
+				t.Fatal(err)
+			}
+			root := newRootCmd()
+			var out bytes.Buffer
+			root.SetOut(&out)
+			root.SetErr(&out)
+			var localFormat string
+			probe := &cobra.Command{
+				Use: "probe",
+				RunE: func(cmd *cobra.Command, _ []string) error {
+					var err error
+					localFormat, err = cmd.Flags().GetString("output")
+					return err
+				},
+			}
+			probe.Flags().StringVarP(&localFormat, "output", "o", "text", "Output format: text, json, yaml")
+			root.AddCommand(probe)
+			root.SetArgs(append(tc.args, "--config", configFile))
+			if err := root.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			if localFormat != tc.want {
+				t.Errorf("local output flag = %q, want %q", localFormat, tc.want)
+			}
+		})
+	}
+}
+
 func TestNodePoolDryRunThroughRoot(t *testing.T) {
 	for _, tc := range []struct {
 		name, format, config, projectEnv, wantErr            string

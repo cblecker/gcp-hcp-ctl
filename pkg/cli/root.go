@@ -134,9 +134,29 @@ func loadConfig(cmd *cobra.Command, configPath string, cfg *config.Config) error
 	}
 	// Publish the merged values: cobra's inherited flags and every subcommand read
 	// cfg after this returns.
-	*cfg = config.Resolve(*cfg, environment, *file, cmd.Flags().Changed("output"), cmd.Flags().Changed("v"))
+	//
+	// A subcommand's own -o flag shadows the root's and receives any -o the
+	// user passed, so read its value into the flags copy before resolving:
+	// otherwise cfg.Output keeps the root default and loses the user's value.
+	flagsConfig := *cfg
+	outputFlagSet := cmd.Flags().Changed("output")
+	if f := cmd.Flags().Lookup("output"); f != nil && outputFlagSet {
+		flagsConfig.Output = f.Value.String()
+	}
+	*cfg = config.Resolve(flagsConfig, environment, *file, outputFlagSet, cmd.Flags().Changed("v"))
 	if cfg.Verbosity < 0 {
 		return fmt.Errorf("--v must be a nonnegative integer")
+	}
+	// Propagate the resolved default (config file or environment) to the
+	// executed command's own -o flag, which would otherwise keep its "text"
+	// default and ignore the configured format. An explicitly passed flag is
+	// Changed and keeps its value; the inherited root flag is already bound to
+	// cfg.Output and needs no write-back. Commands whose -o flag means
+	// something other than this text/json/yaml setting should not define one.
+	if f := cmd.LocalFlags().Lookup("output"); f != nil && !f.Changed {
+		if err := f.Value.Set(cfg.Output); err != nil {
+			return fmt.Errorf("applying configured output format: %w", err)
+		}
 	}
 	var traceOutput io.Writer
 	if cfg.Verbosity >= 6 {
