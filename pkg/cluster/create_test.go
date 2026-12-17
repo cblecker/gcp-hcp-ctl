@@ -342,11 +342,17 @@ func writeReceiptFile(t *testing.T, dir string, receipt *iam.Receipt) string {
 // netFile writes a minimal network config to <dir>/net.json and returns its path.
 func netFile(t *testing.T, dir string) string {
 	t.Helper()
-	data, err := json.Marshal(map[string]string{
+	return writeNetFile(t, dir, map[string]string{
 		"region":      "us-east1",
 		"networkName": "net",
 		"subnetName":  "sub",
 	})
+}
+
+// writeNetFile writes a network-receipt fixture with the given fields.
+func writeNetFile(t *testing.T, dir string, fields map[string]string) string {
+	t.Helper()
+	data, err := json.Marshal(fields)
 	if err != nil {
 		t.Fatalf("marshaling network config: %v", err)
 	}
@@ -585,6 +591,38 @@ func TestBuildPayloadFromConfigs(t *testing.T) {
 		}
 		if got := cluster.Spec.Platform.GCP.Region; got != "us-east1" {
 			t.Errorf("expected region from network config 'us-east1', got %q", got)
+		}
+	})
+
+	t.Run("When the network config has no region it should use the configured region", func(t *testing.T) {
+		dir := t.TempDir()
+		iamFile := writeReceiptFile(t, dir, validIAMReceipt())
+		netPath := writeNetFile(t, dir, map[string]string{"networkName": "net", "subnetName": "sub"})
+
+		cluster, err := buildPayloadFromConfigs(iamFile, netPath, buildPayloadOptions{
+			clusterName: "cl", infraID: "cl", region: "us-east1", oidcEndpoint: "https://oidc.test",
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if got := cluster.Spec.Platform.GCP.Region; got != "us-east1" {
+			t.Errorf("expected configured region 'us-east1', got %q", got)
+		}
+	})
+
+	t.Run("When neither the network config nor configuration supplies a region it should fall back to us-central1", func(t *testing.T) {
+		dir := t.TempDir()
+		iamFile := writeReceiptFile(t, dir, validIAMReceipt())
+		netPath := writeNetFile(t, dir, map[string]string{"networkName": "net", "subnetName": "sub"})
+
+		cluster, err := buildPayloadFromConfigs(iamFile, netPath, buildPayloadOptions{
+			clusterName: "cl", infraID: "cl", oidcEndpoint: "https://oidc.test",
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if got := cluster.Spec.Platform.GCP.Region; got != "us-central1" {
+			t.Errorf("expected fallback region 'us-central1', got %q", got)
 		}
 	})
 
