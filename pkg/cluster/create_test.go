@@ -610,20 +610,15 @@ func TestBuildPayloadFromConfigs(t *testing.T) {
 		}
 	})
 
-	t.Run("When neither the network config nor configuration supplies a region it should fall back to us-central1", func(t *testing.T) {
+	t.Run("When neither the network config nor configuration supplies a region it should error", func(t *testing.T) {
 		dir := t.TempDir()
 		iamFile := writeReceiptFile(t, dir, validIAMReceipt())
 		netPath := writeNetFile(t, dir, map[string]string{"networkName": "net", "subnetName": "sub"})
 
-		cluster, err := buildPayloadFromConfigs(iamFile, netPath, buildPayloadOptions{
+		_, err := buildPayloadFromConfigs(iamFile, netPath, buildPayloadOptions{
 			clusterName: "cl", infraID: "cl", oidcEndpoint: "https://oidc.test",
 		})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if got := cluster.Spec.Platform.GCP.Region; got != "us-central1" {
-			t.Errorf("expected fallback region 'us-central1', got %q", got)
-		}
+		assertErrorMsgContains(t, err, `missing required field: region`)
 	})
 
 	t.Run("When IAM config is a partial receipt it should be refused", func(t *testing.T) {

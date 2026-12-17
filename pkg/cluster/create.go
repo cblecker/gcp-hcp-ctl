@@ -279,9 +279,6 @@ func buildPayloadFromConfigs(iamConfigFile, networkConfigFile string, opts build
 		}
 		opts.region = netConfig.Region
 	}
-	if opts.region == "" {
-		opts.region = "us-central1"
-	}
 
 	return assemblePayload(&iamConfig, &netConfig, opts)
 }
