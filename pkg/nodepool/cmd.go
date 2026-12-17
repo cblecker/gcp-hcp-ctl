@@ -69,7 +69,7 @@ func NewNodePoolCmd(effective *config.Config) *cobra.Command {
 		},
 	}
 
-	npCmd.AddCommand(newCreateCmd())
+	npCmd.AddCommand(newCreateCmd(effective))
 	npCmd.AddCommand(newGetCmd())
 	npCmd.AddCommand(newListCmd())
 	npCmd.AddCommand(newDeleteCmd())
@@ -362,6 +362,21 @@ func machineType(np *gcpv1.NodePool) string {
 // Match the platform API's zone validation rule before deriving a region.
 var nodePoolZonePattern = regexp.MustCompile(`^[a-z]+(?:-[a-z0-9]+)*-[a-z]$`)
 
+// regionFromZoneString derives the GCP region from a zone string: the zone
+// minus its last hyphen-separated segment (e.g. "us-central1-a" ->
+// "us-central1"). Zones are required and validated as "{region}-{zone}" by
+// the platform API, so a zone that does not match nodePoolZonePattern yields
+// "".
+func regionFromZoneString(zone string) string {
+	if !nodePoolZonePattern.MatchString(zone) {
+		return ""
+	}
+	if i := strings.LastIndex(zone, "-"); i > 0 {
+		return zone[:i]
+	}
+	return ""
+}
+
 // regionFromZone derives the GCP region from the nodepool's zone. Zones are
 // required and validated as "{region}-{zone}" (e.g. "us-central1-a"), so the
 // region is the zone minus its last hyphen-separated segment. Returns "" when
@@ -372,11 +387,5 @@ func regionFromZone(np *gcpv1.NodePool) string {
 	if np.Spec.Platform.GCP != nil {
 		zone = np.Spec.Platform.GCP.Zone
 	}
-	if !nodePoolZonePattern.MatchString(zone) {
-		return ""
-	}
-	if i := strings.LastIndex(zone, "-"); i > 0 {
-		return zone[:i]
-	}
-	return ""
+	return regionFromZoneString(zone)
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/config"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 )
 
@@ -46,6 +47,16 @@ func TestCreateOptionsValidate(t *testing.T) {
 		o.zone = ""
 		if err := o.validate(true); err == nil {
 			t.Error("expected error for empty zone")
+		}
+	})
+
+	t.Run("When zone is not a GCP zone name it should error", func(t *testing.T) {
+		for _, zone := range []string{"us-central1", "us-central1-", "us-central1-9", "uscentral1a", "Us-Central1-a"} {
+			o := valid()
+			o.zone = zone
+			if err := o.validate(true); err == nil {
+				t.Errorf("expected error for zone %q", zone)
+			}
 		}
 	})
 
@@ -222,7 +233,7 @@ func TestCreateDryRun(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", filepath.Join(t.TempDir(), "no-credentials.json"))
-			cmd := newCreateCmd()
+			cmd := newCreateCmd(&config.Config{})
 			var out bytes.Buffer
 			cmd.SetOut(&out)
 			cmd.SetErr(io.Discard)
@@ -253,6 +264,162 @@ func TestCreateDryRun(t *testing.T) {
 				t.Fatalf("unexpected node-pool request: %+v", np)
 			}
 		})
+	}
+}
+
+// clusterHandler serves the parent cluster lookup for create, with a
+// configurable recorded region and status.
+func clusterHandler(t *testing.T, region string, clusterCode int) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/my-cluster" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if clusterCode != http.StatusOK {
+			w.WriteHeader(clusterCode)
+			if _, err := w.Write([]byte(`{"kind":"Status","status":"Failure"}`)); err != nil {
+				t.Error(err)
+			}
+			return
+		}
+		if err := json.NewEncoder(w).Encode(map[string]any{
+			"apiVersion": "gcp.managed.openshift.io/v1",
+			"kind":       "Cluster",
+			"metadata":   map[string]any{"name": "my-cluster"},
+			"spec": map[string]any{
+				"platform": map[string]any{"gcp": map[string]any{"region": region}},
+			},
+		}); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestCreateRejectsZoneOutsideClusterRegion(t *testing.T) {
+	// The incident: a zone carrying a mistyped region name ("us-east-1-a")
+	// while the parent cluster lives in us-east1. The request must be rejected
+	// after the cluster lookup but before the create POST.
+	posts := 0
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/my-cluster" {
+			clusterHandler(t, "us-east1", http.StatusOK)(w, r)
+			return
+		}
+		posts++
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	out, _, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-east1"}, handler,
+		"create", "workers", "--cluster", "my-cluster", "--zone", "us-east-1-a", "--subnet", "my-subnet")
+	if err == nil || !strings.Contains(err.Error(), `--zone "us-east-1-a" is in region "us-east-1", but cluster "my-cluster" is in region "us-east1"`) {
+		t.Fatalf("error = %v, want cluster region mismatch rejection", err)
+	}
+	if posts != 0 || out != "" {
+		t.Fatalf("posts = %d out = %q, want rejection before the create", posts, out)
+	}
+}
+
+func TestCreateAcceptsZoneMatchingClusterRegionOverConfiguredRegion(t *testing.T) {
+	// Explicit endpoint overrides can point at a deployment whose clusters
+	// live in a region other than the inherited configured region. The
+	// cluster's region is authoritative, so the create must succeed with only
+	// an advisory warning about the configured region.
+	posts := 0
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/my-cluster" {
+			clusterHandler(t, "us-east1", http.StatusOK)(w, r)
+			return
+		}
+		posts++
+		if r.Method != http.MethodPost || r.URL.Path != "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/nodepools" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		var pool gcpv1.NodePool
+		if err := json.NewDecoder(r.Body).Decode(&pool); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		pool.UID = "server-nodepool-id"
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		if err := json.NewEncoder(w).Encode(pool); err != nil {
+			t.Error(err)
+		}
+	})
+	out, stderr, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-central1"}, handler,
+		"create", "workers", "--cluster", "my-cluster", "--zone", "us-east1-b", "--subnet", "my-subnet")
+	if err != nil || posts != 1 {
+		t.Fatalf("err = %v posts = %d, want a successful create", err, posts)
+	}
+	want := `Warning: --zone "us-east1-b" is in region "us-east1", which differs from the configured region "us-central1"`
+	if !strings.Contains(stderr, want) {
+		t.Errorf("stderr = %q, want advisory warning %q", stderr, want)
+	}
+	if !strings.Contains(out, "Name:            workers") {
+		t.Errorf("create response missing worker details: %s", out)
+	}
+}
+
+func TestCreateSkipsZoneCheckWhenClusterUnreadable(t *testing.T) {
+	// When the cluster cannot be read, the zone check is skipped and the
+	// platform API remains the authority; no warning is emitted.
+	for _, code := range []int{http.StatusForbidden, http.StatusInternalServerError} {
+		t.Run(http.StatusText(code), func(t *testing.T) {
+			posts := 0
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/my-cluster" {
+					clusterHandler(t, "", code)(w, r)
+					return
+				}
+				posts++
+				var pool gcpv1.NodePool
+				if err := json.NewDecoder(r.Body).Decode(&pool); err != nil {
+					t.Error(err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				pool.UID = "server-nodepool-id"
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(pool); err != nil {
+					t.Error(err)
+				}
+			})
+			_, stderr, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-central1"}, handler,
+				"create", "workers", "--cluster", "my-cluster", "--zone", "us-central1-a", "--subnet", "my-subnet")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if posts != 1 {
+				t.Fatalf("posts = %d, want the create to proceed", posts)
+			}
+			if stderr != "" {
+				t.Errorf("stderr = %q, want no warning for an unreadable cluster", stderr)
+			}
+		})
+	}
+}
+
+func TestCreateDryRunWarnsOnConfiguredRegionMismatch(t *testing.T) {
+	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", filepath.Join(t.TempDir(), "no-credentials.json"))
+	cmd := newCreateCmd(&config.Config{Region: "us-central1"})
+	var out, errOut bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	cmd.SetArgs([]string{"workers", "--dry-run", "--cluster", "my-cluster", "--zone", "us-east1-b", "--subnet", "my-subnet", "--replicas", "2"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	want := `Warning: --zone "us-east1-b" is in region "us-east1", which differs from the configured region "us-central1"`
+	if !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr = %q, want advisory warning %q", errOut.String(), want)
+	}
+	if !strings.Contains(out.String(), "would POST") {
+		t.Errorf("missing preview label: %s", out.String())
 	}
 }
 
@@ -288,6 +455,10 @@ func TestCreateSendsRequestedVersionToPlatform(t *testing.T) {
 				}
 				out, stderr, err := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					requests++
+					if r.URL.Path == "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/my-cluster" {
+						clusterHandler(t, "us-central1", http.StatusOK)(w, r)
+						return
+					}
 					if r.Method != http.MethodPost || r.URL.Path != "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/nodepools" {
 						t.Errorf("unexpected request: %s %s; create must only POST the NodePool", r.Method, r.URL.Path)
 						w.WriteHeader(http.StatusInternalServerError)
@@ -310,8 +481,8 @@ func TestCreateSendsRequestedVersionToPlatform(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if requests != 1 || stderr != "" {
-					t.Fatalf("requests=%d stderr=%q, want exactly one POST and no warnings", requests, stderr)
+				if requests != 2 || stderr != "" {
+					t.Fatalf("requests=%d stderr=%q, want one cluster lookup plus one POST and no warnings", requests, stderr)
 				}
 				if format == "" {
 					for _, want := range []string{"Name:            workers\n", "ID:              server-nodepool-id\n", "Cluster:         my-cluster\n"} {

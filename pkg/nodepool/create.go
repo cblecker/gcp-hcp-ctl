@@ -1,10 +1,14 @@
 package nodepool
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"strings"
 
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/config"
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/platformapi"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"github.com/spf13/cobra"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -25,7 +29,7 @@ type createOptions struct {
 	dryRun       bool
 }
 
-func newCreateCmd() *cobra.Command {
+func newCreateCmd(effective *config.Config) *cobra.Command {
 	opts := &createOptions{}
 
 	cmd := &cobra.Command{
@@ -59,7 +63,7 @@ emits only the resource.
 		},
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return opts.run(cmd, args[0])
+			return opts.run(cmd, args[0], effective.Region)
 		},
 	}
 
@@ -68,7 +72,7 @@ emits only the resource.
 	cmd.Flags().StringVar(&opts.instanceType, "instance-type", "n2-standard-4", "GCE machine type")
 	cmd.Flags().Int64Var(&opts.diskSize, "disk-size", 100, "Boot disk size in GB")
 	cmd.Flags().StringVar(&opts.diskType, "disk-type", "pd-balanced", "Boot disk type: pd-standard, pd-ssd, pd-balanced")
-	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone")
+	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone in the cluster's region, e.g. us-central1-a")
 	cmd.Flags().StringVar(&opts.subnet, "subnet", "", "GCP subnet name")
 	cmd.Flags().StringVar(&opts.version, "version", "", "Exact OCP release version, e.g. 5.0.4 (defaults to the cluster version)")
 	cmd.Flags().StringVar(&opts.channelGroup, "channel-group", "stable", "Channel group: stable, fast, candidate, eus")
@@ -82,12 +86,13 @@ emits only the resource.
 	return cmd
 }
 
-func (o *createOptions) run(cmd *cobra.Command, npName string) error {
+func (o *createOptions) run(cmd *cobra.Command, npName string, configuredRegion string) error {
 	if err := o.validate(cmd.Flags().Changed("version")); err != nil {
 		return err
 	}
 
 	if o.dryRun {
+		warnConfiguredRegionMismatch(cmd.ErrOrStderr(), o.zone, configuredRegion)
 		pool := o.buildNodePool(npName)
 		switch output.ParseFormat(o.outputFmt) {
 		case output.FormatJSON:
@@ -105,6 +110,11 @@ func (o *createOptions) run(cmd *cobra.Command, npName string) error {
 	client := clientFromCmd(cmd)
 	ctx := cmd.Context()
 	ns := client.Namespace()
+
+	warnConfiguredRegionMismatch(cmd.ErrOrStderr(), o.zone, configuredRegion)
+	if err := o.validateZoneAgainstCluster(ctx, client, ns); err != nil {
+		return err
+	}
 
 	created, err := client.NodePools().Create(ctx, ns, o.buildNodePool(npName))
 	if err != nil {
@@ -131,6 +141,9 @@ func (o *createOptions) validate(versionProvided bool) error {
 	if o.zone == "" {
 		return fmt.Errorf("--zone is required")
 	}
+	if !nodePoolZonePattern.MatchString(o.zone) {
+		return fmt.Errorf("--zone must be a GCP zone such as us-central1-a")
+	}
 	if o.subnet == "" {
 		return fmt.Errorf("--subnet is required")
 	}
@@ -153,6 +166,49 @@ func (o *createOptions) validate(versionProvided bool) error {
 		}
 	}
 	return nil
+}
+
+// validateZoneAgainstCluster rejects a zone whose region differs from the
+// parent cluster's recorded region — the constraint the platform enforces.
+// The cluster's region is authoritative even when it differs from the
+// configured region: cluster create can take its region from the network
+// receipt, and explicit endpoint overrides route to any deployment. The
+// lookup requires read access to the cluster, which nodepool creators are
+// expected to have; when the cluster cannot be read or records no region,
+// the check is skipped rather than blocking the create, and the platform
+// API remains the authority.
+func (o *createOptions) validateZoneAgainstCluster(ctx context.Context, client *platformapi.Client, ns string) error {
+	cluster, err := client.Clusters().Get(ctx, ns, o.clusterRef)
+	if err != nil {
+		// The create request itself surfaces real lookup failures.
+		return nil
+	}
+	clusterRegion := ""
+	if cluster.Spec.Platform.GCP != nil {
+		clusterRegion = cluster.Spec.Platform.GCP.Region
+	}
+	if clusterRegion == "" {
+		return nil
+	}
+	if zoneRegion := regionFromZoneString(o.zone); zoneRegion != clusterRegion {
+		return fmt.Errorf("--zone %q is in region %q, but cluster %q is in region %q", o.zone, zoneRegion, o.clusterRef, clusterRegion)
+	}
+	return nil
+}
+
+// warnConfiguredRegionMismatch advises when the zone's region differs from the
+// configured region. The configured region only selects an endpoint; it may
+// target a different deployment or be shared configuration, so a mismatch is
+// advisory and never blocks the request. The write is best-effort: a failed
+// warning (for example a closed stderr) must not fail the create; the payload
+// output path reports its own write errors.
+func warnConfiguredRegionMismatch(errOut io.Writer, zone, configuredRegion string) {
+	if configuredRegion == "" {
+		return
+	}
+	if zoneRegion := regionFromZoneString(zone); zoneRegion != configuredRegion {
+		_, _ = fmt.Fprintf(errOut, "Warning: --zone %q is in region %q, which differs from the configured region %q\n", zone, zoneRegion, configuredRegion)
+	}
 }
 
 // buildNodePool assembles the NodePool object sent to the platform-api-server.
