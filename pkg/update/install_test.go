@@ -69,8 +69,8 @@ func TestInstallReplacesExecutable(t *testing.T) {
 func TestInstallWindowsZipArchive(t *testing.T) {
 	archive := zipBytes(t, "osd.exe", []byte("new-windows-binary"))
 	assets := map[string][]byte{
-		"osd_windows_amd64.zip": archive,
-		ChecksumsAssetName("v0.2.0"):  []byte(sha256Hex(archive) + "  osd_windows_amd64.zip\n"),
+		"osd_windows_amd64.zip":      archive,
+		ChecksumsAssetName("v0.2.0"): []byte(sha256Hex(archive) + "  osd_windows_amd64.zip\n"),
 	}
 	server, release, _ := newFakeGitHub(t, "v0.2.0", assets)
 	client := NewClient(WithBaseURL(server.URL))
@@ -171,7 +171,7 @@ func TestInstallMissingAssets(t *testing.T) {
 	// Archive present, checksums missing.
 	assets := releaseAssets(t, []byte("new-binary"))
 	delete(assets, ChecksumsAssetName("v0.2.0"))
-	server, release, _ = newFakeGitHub(t, "v0.2.0", assets)
+	_, release, _ = newFakeGitHub(t, "v0.2.0", assets)
 	_, err = Install(context.Background(), release, &InstallOptions{Client: client, Executable: filepath.Join(t.TempDir(), "osd")})
 	if err == nil || !strings.Contains(err.Error(), "SHA256SUMS") {
 		t.Fatalf("error = %v, want a missing checksums asset error", err)

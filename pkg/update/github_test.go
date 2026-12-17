@@ -17,7 +17,7 @@ func TestLatestRelease(t *testing.T) {
 		gotPath, gotAccept, gotAuth = r.URL.Path, r.Header.Get("Accept"), r.Header.Get("Authorization")
 		gotAPITestVersion = r.Header.Get("X-GitHub-Api-Version")
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tag_name":"v0.2.0","assets":[` +
+		w.Write([]byte(`{"tag_name":"v0.2.0","assets":[` +
 			`{"name":"osd_darwin_arm64.tar.gz","browser_download_url":"https://example.com/osd_darwin_arm64.tar.gz"},` +
 			`{"name":"osd_0.2.0_SHA256SUMS","browser_download_url":"https://example.com/osd_0.2.0_SHA256SUMS"}]}`))
 	}))
@@ -66,7 +66,7 @@ func TestLatestReleaseErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
+				w.Write([]byte(tc.body))
 			}))
 			defer server.Close()
 			client := NewClient(WithBaseURL(server.URL))
@@ -95,7 +95,7 @@ func TestLatestReleaseHonorsContextDeadline(t *testing.T) {
 func TestDownload(t *testing.T) {
 	content := []byte("release-archive-bytes")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write(content)
+		w.Write(content)
 	}))
 	defer server.Close()
 

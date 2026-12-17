@@ -56,7 +56,6 @@ Examples:
 			project, _ := cmd.Flags().GetString("project")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 			defer cancel()
 

@@ -19,7 +19,7 @@ func ColorEnabled(w io.Writer) bool {
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
 		return false
 	}
-	if term := os.Getenv("TERM"); term == "dumb" {
+	if termEnv := os.Getenv("TERM"); termEnv == "dumb" {
 		return false
 	}
 	if f, ok := w.(*os.File); ok {
@@ -100,11 +100,6 @@ func FormatTag(w io.Writer, tag string) string {
 	default:
 		return padded
 	}
-}
-
-// shouldUseColor is an unexported helper for testing — allows forcing color via env.
-func shouldUseColor(w io.Writer) bool {
-	return ColorEnabled(w)
 }
 
 // isVTEnabled checks if Windows VT processing can be enabled. On non-Windows it is always true.

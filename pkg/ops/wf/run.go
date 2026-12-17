@@ -47,7 +47,6 @@ Examples:
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			var parsedData map[string]interface{}
 			if data != "" {
 				if err := json.Unmarshal([]byte(data), &parsedData); err != nil {

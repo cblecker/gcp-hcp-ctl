@@ -44,7 +44,6 @@ Examples:
 			project, _ := cmd.Flags().GetString("project")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			if reason == "" {
 				return fmt.Errorf("--reason is required")
 			}
@@ -151,7 +150,7 @@ func discoverEntitlement(ctx context.Context, client *pamclient.Client) (string,
 	if len(entitlements) == 0 {
 		return "", fmt.Errorf("no PAM entitlements found for your account\n\n" +
 			"  Ensure you are an eligible requester for a PAM entitlement in this project/region.\n" +
-			"  Check with your administrator.")
+			"  Check with your administrator")
 	}
 	if len(entitlements) > 1 {
 		fmt.Fprintf(os.Stderr, "Multiple entitlements available:\n")

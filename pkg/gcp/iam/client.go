@@ -119,7 +119,7 @@ func (c *Client) GetDefaultComputeServiceAccount(ctx context.Context) (string, e
 // default service account for the project — for example, the default account
 // was never created or was deleted. It is not a permission or API failure:
 // no account is attached to VMs that do not name one.
-var ErrNoDefaultServiceAccount = errors.New("Compute Engine reports no default service account for the project")
+var ErrNoDefaultServiceAccount = errors.New("the Compute Engine API reports no default service account for the project")
 
 // GetProjectIAMPolicy retrieves the IAM policy for the configured project.
 func (c *Client) GetProjectIAMPolicy(ctx context.Context) (*cloudresourcemanager.Policy, error) {

@@ -47,7 +47,7 @@ func PrintYAML(w io.Writer, data interface{}) error {
 	enc := yaml.NewEncoder(w)
 	enc.SetIndent(2)
 	if err := enc.Encode(data); err != nil {
-		_ = enc.Close()
+		enc.Close()
 		return err
 	}
 	return enc.Close()
@@ -735,9 +735,7 @@ func stripCodeFence(s string) string {
 			s = s[idx+1:]
 		}
 	}
-	if strings.HasSuffix(s, "```") {
-		s = s[:len(s)-3]
-	}
+	s = strings.TrimSuffix(s, "```")
 	return strings.TrimSpace(s)
 }
 
@@ -867,14 +865,6 @@ func PrintDiagnosis(w io.Writer, rootCause, confidence, severity string, evidenc
 	}
 
 	return nil
-}
-
-// shortenEndpoint extracts "etcd-N" from a full etcd endpoint URL.
-func shortenEndpoint(endpoint string) string {
-	if parts := strings.Split(endpoint, "."); len(parts) > 1 {
-		return strings.TrimPrefix(parts[0], "https://")
-	}
-	return endpoint
 }
 
 // FormatBytes converts a numeric byte count to a human-readable string.

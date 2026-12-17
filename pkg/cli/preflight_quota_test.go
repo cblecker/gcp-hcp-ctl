@@ -56,6 +56,6 @@ func servePreflightQuotaResponse(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(response)
 	return true
 }

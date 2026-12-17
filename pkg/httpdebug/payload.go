@@ -49,9 +49,10 @@ func formatBody(data []byte, contentType string, level int) string {
 		return "[omitted: invalid JSON]"
 	}
 	limit := len(result)
-	if level == 8 {
+	switch level {
+	case 8:
 		limit = 1024
-	} else if level == 9 {
+	case 9:
 		limit = 10240
 	}
 	if len(result) > limit {

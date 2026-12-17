@@ -54,9 +54,9 @@ func TestPlatformRoleWireTypes(t *testing.T) {
 func TestPlatformRoleWireDeepCopies(t *testing.T) {
 	role := &gcpv1.PlatformRole{ObjectMeta: metav1.ObjectMeta{Name: "reader", Annotations: map[string]string{"tracking": "original"}}, Spec: gcpv1.PlatformRoleSpec{Permissions: []string{"cluster.get"}}}
 	original := role.DeepCopy()
-	copy := role.DeepCopyObject().(*gcpv1.PlatformRole)
-	copy.Annotations["tracking"] = "changed"
-	copy.Spec.Permissions[0] = "changed"
+	roleCopy := role.DeepCopyObject().(*gcpv1.PlatformRole)
+	roleCopy.Annotations["tracking"] = "changed"
+	roleCopy.Spec.Permissions[0] = "changed"
 	if !reflect.DeepEqual(role, original) {
 		t.Fatal("resource copy aliases original metadata or permissions")
 	}

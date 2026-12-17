@@ -52,8 +52,8 @@ func typeString(v interface{}) string {
 
 func TestCleanEtcdError(t *testing.T) {
 	tests := []struct {
-		name       string
-		input      string
+		name            string
+		input           string
 		wantContains    []string
 		wantNotContains []string
 	}{

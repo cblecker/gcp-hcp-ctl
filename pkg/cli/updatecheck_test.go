@@ -23,7 +23,7 @@ func injectUpdateChecker(t *testing.T, latestTag string) *int32 {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		requests++
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tag_name":"` + latestTag + `","assets":[]}`))
+		w.Write([]byte(`{"tag_name":"` + latestTag + `","assets":[]}`))
 	}))
 	t.Cleanup(server.Close)
 	cache := filepath.Join(t.TempDir(), "update-check.json")

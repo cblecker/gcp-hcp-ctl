@@ -65,15 +65,15 @@ func TestAddServiceAccountIAMRolesPreservesConditions(t *testing.T) {
 	var written *iam.Policy
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		switch {
-		case r.URL.Path == "/v1/"+resource+":getIamPolicy":
+		switch r.URL.Path {
+		case "/v1/" + resource + ":getIamPolicy":
 			if got := r.URL.Query().Get("options.requestedPolicyVersion"); got != "3" {
 				t.Errorf("getIamPolicy requested policy version %q, want 3", got)
 			}
 			if _, err := fmt.Fprint(w, `{"version":3,"etag":"BwXyz123","bindings":[{"role":"roles/iam.serviceAccountUser","members":["user:ops@example.com"],"condition":{"title":"business-hours","expression":"request.time.getHours(\"UTC\") < 17"}}]}`); err != nil {
 				t.Errorf("writing getIamPolicy response: %v", err)
 			}
-		case r.URL.Path == "/v1/"+resource+":setIamPolicy":
+		case "/v1/" + resource + ":setIamPolicy":
 			var request iam.SetIamPolicyRequest
 			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 				t.Errorf("decoding setIamPolicy: %v", err)

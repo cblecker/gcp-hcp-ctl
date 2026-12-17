@@ -161,13 +161,13 @@ func TestWrapAuthError(t *testing.T) {
 func TestGrantInfoFields(t *testing.T) {
 	now := time.Now()
 	g := &GrantInfo{
-		Name:         "projects/p/locations/global/entitlements/e/grants/g1",
-		State:        "ACTIVE",
-		Requester:    "user@example.com",
-		Entitlement:  "projects/p/locations/global/entitlements/e",
+		Name:              "projects/p/locations/global/entitlements/e/grants/g1",
+		State:             "ACTIVE",
+		Requester:         "user@example.com",
+		Entitlement:       "projects/p/locations/global/entitlements/e",
 		RequestedDuration: time.Hour,
-		CreateTime:   now,
-		ActivateTime: now.Add(time.Minute),
+		CreateTime:        now,
+		ActivateTime:      now.Add(time.Minute),
 	}
 
 	if g.ShortName() != "g1" {

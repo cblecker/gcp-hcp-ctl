@@ -568,7 +568,7 @@ func TestRegionFromZone(t *testing.T) {
 	}
 }
 
-func executeNodepoolServer(t *testing.T, handler http.HandlerFunc, args ...string) (error, string, string) {
+func executeNodepoolServer(t *testing.T, handler http.HandlerFunc, args ...string) (string, string, error) {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	defer server.Close()
@@ -588,15 +588,15 @@ func executeNodepoolServer(t *testing.T, handler http.HandlerFunc, args ...strin
 	root.AddCommand(group)
 	root.SetArgs(append([]string{"nodepool"}, args...))
 	err = root.Execute()
-	return err, stdout.String(), stderr.String()
+	return stdout.String(), stderr.String(), err
 }
 
-func executeNodepoolError(t *testing.T, code int, body string, args ...string) (error, string, string) {
+func executeNodepoolError(t *testing.T, code int, body string, args ...string) (string, string, error) {
 	t.Helper()
 	return executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(code)
-		_, _ = w.Write([]byte(body))
+		w.Write([]byte(body))
 	}), args...)
 }
 
@@ -618,7 +618,7 @@ func TestNodepoolCommandErrorBoundary(t *testing.T) {
 		{"create uncertain", 503, `{"error":"` + secrets + `"}`, `creating nodepool: service unavailable; check the resource before retrying`, []string{"create", "test-pool", "--cluster", "test-cluster", "--version", "5.0.0", "--zone", "us-central1-a", "--subnet", "test-subnet"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err, out, stderr := executeNodepoolError(t, tc.code, tc.body, tc.args...)
+			out, stderr, err := executeNodepoolError(t, tc.code, tc.body, tc.args...)
 			t.Logf("stderr: %q", stderr)
 			if err == nil || err.Error() != tc.want {
 				t.Fatalf("error = %v, want %q", err, tc.want)
@@ -644,7 +644,7 @@ func TestNodepoolCommandErrorBoundary(t *testing.T) {
 
 func TestNodepoolCreateInvalidSuccessDoesNotLeak(t *testing.T) {
 	body := `{"kind":"NodePool","metadata":{"name":"Bearer synthetic-token"}`
-	err, out, stderr := executeNodepoolError(t, 200, body, "create", "test-pool", "--cluster", "test-cluster", "--version", "5.0.0", "--zone", "us-central1-a", "--subnet", "test-subnet")
+	out, stderr, err := executeNodepoolError(t, 200, body, "create", "test-pool", "--cluster", "test-cluster", "--version", "5.0.0", "--zone", "us-central1-a", "--subnet", "test-subnet")
 	want := "creating nodepool: server reported success, but its response was invalid; check the resource before retrying"
 	var httpErr *platformapi.HTTPError
 	if err == nil || err.Error() != want || !platformapi.IsUncertainOutcome(err) || errors.As(err, &httpErr) {
@@ -670,7 +670,7 @@ func TestNodepoolListShowsRegionColumn(t *testing.T) {
 		`"platform":{"gcp":{"machineType":"n2-standard-4","zone":"us-central1-a"}}},` +
 		`"status":{"version":"5.0.1","conditions":[` + condition("NodePoolAvailable") + `,` + condition("NodePoolHealthy") + `]}}]}`
 
-	err, out, stderr := executeNodepoolError(t, http.StatusOK, body, "list")
+	out, stderr, err := executeNodepoolError(t, http.StatusOK, body, "list")
 	if err != nil {
 		t.Fatalf("listing nodepools: %v (stderr: %q)", err, stderr)
 	}
@@ -809,10 +809,10 @@ func nodepoolGetHandler(t *testing.T, created string, clusterCode int, clusterBo
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/nodepools/workers":
-			_, _ = w.Write([]byte(nodepoolBody))
+			w.Write([]byte(nodepoolBody))
 		case "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/clusters/wif3-first":
 			w.WriteHeader(clusterCode)
-			_, _ = w.Write([]byte(clusterBody))
+			w.Write([]byte(clusterBody))
 		default:
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
@@ -824,7 +824,7 @@ func TestNodepoolGetShowsInfraIDAndAge(t *testing.T) {
 	clusterBody := `{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster",` +
 		`"metadata":{"name":"wif3-first"},"spec":{"infraID":"wif3-first-abcde"}}`
 
-	err, out, stderr := executeNodepoolServer(t, nodepoolGetHandler(t, created, http.StatusOK, clusterBody), "get", "workers")
+	out, stderr, err := executeNodepoolServer(t, nodepoolGetHandler(t, created, http.StatusOK, clusterBody), "get", "workers")
 	if err != nil {
 		t.Fatalf("getting nodepool: %v (stderr: %q)", err, stderr)
 	}
@@ -847,7 +847,7 @@ func TestNodepoolGetOmitsInfraIDWhenClusterGone(t *testing.T) {
 	created := time.Now().UTC().Add(-6 * 24 * time.Hour).Format(time.RFC3339)
 	clusterBody := `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","message":"cluster not found"}`
 
-	err, out, stderr := executeNodepoolServer(t, nodepoolGetHandler(t, created, http.StatusNotFound, clusterBody), "get", "workers")
+	out, stderr, err := executeNodepoolServer(t, nodepoolGetHandler(t, created, http.StatusNotFound, clusterBody), "get", "workers")
 	if err != nil {
 		t.Fatalf("getting nodepool with missing parent cluster: %v (stderr: %q)", err, stderr)
 	}
@@ -866,7 +866,7 @@ func TestNodepoolGetPrintsWhenParentClusterLookupFails(t *testing.T) {
 	for _, code := range []int{http.StatusForbidden, http.StatusInternalServerError} {
 		t.Run(http.StatusText(code), func(t *testing.T) {
 			created := time.Now().UTC().Add(-6 * 24 * time.Hour).Format(time.RFC3339)
-			err, out, stderr := executeNodepoolServer(t, nodepoolGetHandler(t, created, code, `{}`), "get", "workers")
+			out, stderr, err := executeNodepoolServer(t, nodepoolGetHandler(t, created, code, `{}`), "get", "workers")
 			if err != nil {
 				t.Fatalf("getting nodepool: %v (stderr: %q)", err, stderr)
 			}

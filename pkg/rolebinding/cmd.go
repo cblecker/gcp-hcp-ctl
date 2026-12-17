@@ -3,12 +3,13 @@ package rolebinding
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/internal/access"
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"github.com/spf13/cobra"
 	"golang.org/x/text/unicode/norm"
-	"strings"
 )
 
 func NewRoleBindingCmd() *cobra.Command {

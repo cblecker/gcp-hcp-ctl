@@ -108,7 +108,7 @@ func TestUpgradeCommandInvalidInput(t *testing.T) {
 		{}, {"workers"}, {"workers", "--version", "invalid"}, {"workers", "--version", "5.0"}, {"workers", "--version", "v5.0.16"}, {"workers", "--version", "5.0.16+build"}, {"workers", "--version", "5.0.16", "--start-time", "tomorrow"}, {"workers", "extra", "--version", "5.0.16"},
 	} {
 		calls := 0
-		err, _, _ := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _, err := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			calls++
 			w.WriteHeader(http.StatusInternalServerError)
 		}), append([]string{"upgrade"}, args...)...)
@@ -122,7 +122,7 @@ func TestUpgradeCommandInvalidInput(t *testing.T) {
 }
 
 func TestUpgradeCommandDoesNotLeakAPIError(t *testing.T) {
-	err, out, stderr := executeNodepoolError(t, 403, `{"error":"Bearer synthetic-token alice@example.invalid"}`, "upgrade", "workers", "--version", "5.0.16")
+	out, stderr, err := executeNodepoolError(t, 403, `{"error":"Bearer synthetic-token alice@example.invalid"}`, "upgrade", "workers", "--version", "5.0.16")
 	if err == nil || err.Error() != "requesting nodepool upgrade: permission denied" || out != "" {
 		t.Fatalf("error=%v, stdout=%q", err, out)
 	}
@@ -132,7 +132,7 @@ func TestUpgradeCommandDoesNotLeakAPIError(t *testing.T) {
 }
 
 func TestUpgradeCommandReportsAdmissionRejection(t *testing.T) {
-	err, out, _ := executeNodepoolError(t, http.StatusUnprocessableEntity,
+	out, _, err := executeNodepoolError(t, http.StatusUnprocessableEntity,
 		`{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"Invalid","message":"release settings are locked during an upgrade"}`,
 		"upgrade", "workers", "--version", "5.0.17")
 	if err == nil || err.Error() != "requesting nodepool upgrade: invalid request" || out != "" {

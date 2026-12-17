@@ -263,7 +263,7 @@ func TestCreateRejectsInvalidVersionsBeforeRequests(t *testing.T) {
 	} {
 		t.Run(version, func(t *testing.T) {
 			calls := 0
-			err, out, _ := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			out, _, err := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				calls++
 				w.WriteHeader(http.StatusInternalServerError)
 			}), "create", "workers", "--cluster", "my-cluster", "--zone", "us-central1-a", "--subnet", "my-subnet", "--version", version, "-o", "json")
@@ -286,7 +286,7 @@ func TestCreateSendsRequestedVersionToPlatform(t *testing.T) {
 				if format != "" {
 					args = append(args, "--output", format)
 				}
-				err, out, stderr := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				out, stderr, err := executeNodepoolServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					requests++
 					if r.Method != http.MethodPost || r.URL.Path != "/apis/gcp.managed.openshift.io/v1/namespaces/my-project/nodepools" {
 						t.Errorf("unexpected request: %s %s; create must only POST the NodePool", r.Method, r.URL.Path)
@@ -305,7 +305,7 @@ func TestCreateSendsRequestedVersionToPlatform(t *testing.T) {
 					pool.UID = "server-nodepool-id"
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusCreated)
-					_ = json.NewEncoder(w).Encode(pool)
+					json.NewEncoder(w).Encode(pool)
 				}), args...)
 				if err != nil {
 					t.Fatal(err)

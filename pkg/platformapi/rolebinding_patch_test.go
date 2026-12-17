@@ -2,8 +2,9 @@ package platformapi
 
 import (
 	"encoding/json"
-	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"testing"
+
+	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 )
 
 func TestRoleBindingPatchConditionsTriState(t *testing.T) {

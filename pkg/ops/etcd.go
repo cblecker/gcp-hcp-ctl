@@ -223,7 +223,6 @@ func runEtcdCommand(cmd *cobra.Command, etcdCommand, namespace string, timeout t
 	region, _ := cmd.Flags().GetString("region")
 	outputFormat, _ := cmd.Flags().GetString("output")
 
-
 	data := map[string]interface{}{
 		"namespace": namespace,
 		"command":   etcdCommand,

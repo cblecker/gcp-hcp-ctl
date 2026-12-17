@@ -183,7 +183,8 @@ func TestTokenSource_WhenCachedTokenExpiresWithinRefreshWindow_ItShouldRefetch(t
 	}
 }
 
-func TestTokenSource_WhenFetcherProvidesZeroExpiry_ItShouldUseDefaultLifetime(t *testing.T) {	f := &fakeFetcher{token: "gcloud-token", email: "user@example.com"} // zero expiry
+func TestTokenSource_WhenFetcherProvidesZeroExpiry_ItShouldUseDefaultLifetime(t *testing.T) {
+	f := &fakeFetcher{token: "gcloud-token", email: "user@example.com"} // zero expiry
 	ts := &TokenSource{fetcher: f}
 
 	before := time.Now()

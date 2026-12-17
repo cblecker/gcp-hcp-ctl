@@ -849,11 +849,11 @@ func (o *VerifyOptions) checkWiring(verification *Verification, cluster *gcpv1.C
 	wiring := cluster.Spec.Platform.GCP.WorkloadIdentity
 	check := func(id, want, actual string) {
 		finding := ResourceVerification{ID: id}
-		switch {
-		case actual == "":
+		switch actual {
+		case "":
 			finding.Status = StatusMissing
 			finding.Detail = fmt.Sprintf("not set on the cluster (expected %s)", want)
-		case actual == want:
+		case want:
 			finding.Status = StatusMatches
 		default:
 			finding.Status = StatusDiverged

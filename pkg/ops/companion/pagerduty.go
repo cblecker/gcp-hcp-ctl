@@ -153,37 +153,37 @@ func (c *PDClient) FetchIncidentContext(ctx context.Context, incidentID string) 
 
 	// Format context.
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("## PagerDuty Incident %s\n", inc.ID))
-	sb.WriteString(fmt.Sprintf("- **Title**: %s\n", inc.Title))
-	sb.WriteString(fmt.Sprintf("- **Status**: %s\n", inc.Status))
-	sb.WriteString(fmt.Sprintf("- **Urgency**: %s\n", inc.Urgency))
-	sb.WriteString(fmt.Sprintf("- **Service**: %s\n", inc.Service.Summary))
-	sb.WriteString(fmt.Sprintf("- **Created**: %s\n", inc.CreatedAt))
-	sb.WriteString(fmt.Sprintf("- **URL**: %s\n", inc.HTMLURL))
+	fmt.Fprintf(&sb, "## PagerDuty Incident %s\n", inc.ID)
+	fmt.Fprintf(&sb, "- **Title**: %s\n", inc.Title)
+	fmt.Fprintf(&sb, "- **Status**: %s\n", inc.Status)
+	fmt.Fprintf(&sb, "- **Urgency**: %s\n", inc.Urgency)
+	fmt.Fprintf(&sb, "- **Service**: %s\n", inc.Service.Summary)
+	fmt.Fprintf(&sb, "- **Created**: %s\n", inc.CreatedAt)
+	fmt.Fprintf(&sb, "- **URL**: %s\n", inc.HTMLURL)
 
 	if len(inc.Assignments) > 0 {
 		var names []string
 		for _, a := range inc.Assignments {
 			names = append(names, a.Assignee.Summary)
 		}
-		sb.WriteString(fmt.Sprintf("- **Assigned to**: %s\n", strings.Join(names, ", ")))
+		fmt.Fprintf(&sb, "- **Assigned to**: %s\n", strings.Join(names, ", "))
 	}
 
 	if inc.Description != "" {
-		sb.WriteString(fmt.Sprintf("\n### Description\n%s\n", inc.Description))
+		fmt.Fprintf(&sb, "\n### Description\n%s\n", inc.Description)
 	}
 
 	if len(alertsResp.Alerts) > 0 {
-		sb.WriteString(fmt.Sprintf("\n### Alerts (%d)\n", len(alertsResp.Alerts)))
+		fmt.Fprintf(&sb, "\n### Alerts (%d)\n", len(alertsResp.Alerts))
 		for i, alert := range alertsResp.Alerts {
-			sb.WriteString(fmt.Sprintf("\n**Alert %d**: %s\n", i+1, alert.Summary))
-			sb.WriteString(fmt.Sprintf("- Status: %s, Severity: %s\n", alert.Status, alert.Severity))
+			fmt.Fprintf(&sb, "\n**Alert %d**: %s\n", i+1, alert.Summary)
+			fmt.Fprintf(&sb, "- Status: %s, Severity: %s\n", alert.Status, alert.Severity)
 			if alert.AlertKey != "" {
-				sb.WriteString(fmt.Sprintf("- Alert Key: %s\n", alert.AlertKey))
+				fmt.Fprintf(&sb, "- Alert Key: %s\n", alert.AlertKey)
 			}
 			if len(alert.Body.Details) > 0 {
 				detailsJSON, _ := json.MarshalIndent(alert.Body.Details, "  ", "  ")
-				sb.WriteString(fmt.Sprintf("- Details:\n  %s\n", string(detailsJSON)))
+				fmt.Fprintf(&sb, "- Details:\n  %s\n", string(detailsJSON))
 			}
 		}
 	}

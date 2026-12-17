@@ -178,9 +178,10 @@ func (o *preflightOptions) run(cmd *cobra.Command, effective *config.Config) err
 		hasFail := false
 		hasWarn := false
 		for _, check := range append([]services.ReadinessCheck{readiness.Project, readiness.Billing}, readiness.Services...) {
-			if check.Status == "FAIL" {
+			switch check.Status {
+			case "FAIL":
 				hasFail = true
-			} else if check.Status == "WARN" || check.Status == "SKIP" {
+			case "WARN", "SKIP":
 				hasWarn = true
 			}
 		}

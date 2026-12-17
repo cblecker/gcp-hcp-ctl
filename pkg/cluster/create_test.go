@@ -218,7 +218,7 @@ func TestValidateVersionLiveErrors(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tt.code)
-				_, _ = w.Write([]byte(`{"kind":"Status","apiVersion":"v1","status":"Failure","message":"private diagnostic"}`))
+				w.Write([]byte(`{"kind":"Status","apiVersion":"v1","status":"Failure","message":"private diagnostic"}`))
 			}))
 			t.Cleanup(server.Close)
 			client, err := platformapi.NewClientForTest(server.URL, "test-project")
@@ -519,7 +519,9 @@ func TestBuildPayloadFromConfigs(t *testing.T) {
 		iamConfig.ProjectID = "project-a"
 		iamFile := filepath.Join(dir, "iam.json")
 		iamData, _ := json.Marshal(iamConfig)
-		os.WriteFile(iamFile, iamData, 0644)
+		if err := os.WriteFile(iamFile, iamData, 0644); err != nil {
+			t.Fatal(err)
+		}
 
 		netConfig := map[string]string{
 			"projectId":   "project-b",
@@ -529,7 +531,9 @@ func TestBuildPayloadFromConfigs(t *testing.T) {
 		}
 		netFile := filepath.Join(dir, "net.json")
 		netData, _ := json.Marshal(netConfig)
-		os.WriteFile(netFile, netData, 0644)
+		if err := os.WriteFile(netFile, netData, 0644); err != nil {
+			t.Fatal(err)
+		}
 
 		opts := buildPayloadOptions{
 			clusterName:  "cl",
@@ -881,7 +885,7 @@ func TestCreateDryRunWithoutGoogleCredentials(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"VersionList","items":[{"metadata":{"name":"5.0.0"},"spec":{"channelGroups":["stable"]}}]}`))
+		w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"VersionList","items":[{"metadata":{"name":"5.0.0"},"spec":{"channelGroups":["stable"]}}]}`))
 	}))
 	defer server.Close()
 	client, err := platformapi.NewClientForTest(server.URL, "my-project")

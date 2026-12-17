@@ -127,7 +127,7 @@ func preflightFixture(t *testing.T, failIAM bool) (preflightClients, *iam.Receip
 			WorkloadIdentityPool: iam.WorkloadIdentityConfig{PoolID: rendered.WorkloadIdentityPool, ProviderID: rendered.WorkloadIdentityProvider.ID},
 			ServiceAccounts:      map[string]string{},
 		},
-		Status: iam.ReceiptComplete, ContractName: ref.Name, ContractUID: string(ref.UID), ContractDigest: ref.Digest,
+		Status: iam.ReceiptComplete, ContractName: ref.Name, ContractUID: ref.UID, ContractDigest: ref.Digest,
 		Plan: rendered, PlanFingerprint: fingerprint,
 	}
 	selfLink := "https://www.googleapis.com/compute/v1/projects/test-project/global/networks/customer-vpc"
@@ -213,7 +213,7 @@ func preflightFixture(t *testing.T, failIAM bool) (preflightClients, *iam.Receip
 		w.Header().Set("Content-Type", "application/json")
 		if failIAM && r.URL.Path == "/v1/projects/test-project/roles" {
 			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
+			w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
 			return
 		}
 		if r.URL.Path == networkPath {

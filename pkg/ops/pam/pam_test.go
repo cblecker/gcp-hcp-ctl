@@ -87,12 +87,12 @@ func TestResolveGrantName_WithEntitlement(t *testing.T) {
 func TestPrintGrantResult_Text(t *testing.T) {
 	var buf bytes.Buffer
 	grant := &pamclient.GrantInfo{
-		Name:        "projects/p/locations/global/entitlements/e/grants/abc123",
-		State:       "ACTIVE",
-		Requester:   "user@example.com",
-		Entitlement: "projects/p/locations/global/entitlements/e",
+		Name:              "projects/p/locations/global/entitlements/e/grants/abc123",
+		State:             "ACTIVE",
+		Requester:         "user@example.com",
+		Entitlement:       "projects/p/locations/global/entitlements/e",
 		RequestedDuration: time.Hour,
-		CreateTime:  time.Date(2026, 3, 18, 10, 0, 0, 0, time.UTC),
+		CreateTime:        time.Date(2026, 3, 18, 10, 0, 0, 0, time.UTC),
 	}
 
 	err := printGrantResult(&buf, "text", grant)
@@ -129,10 +129,10 @@ func TestPrintGrantResult_JSON(t *testing.T) {
 func TestPrintGrantResult_WithActivateTime(t *testing.T) {
 	var buf bytes.Buffer
 	grant := &pamclient.GrantInfo{
-		Name:         "projects/p/locations/global/entitlements/e/grants/abc123",
-		State:        "ACTIVE",
-		Requester:    "user@example.com",
-		Entitlement:  "projects/p/locations/global/entitlements/e",
+		Name:              "projects/p/locations/global/entitlements/e/grants/abc123",
+		State:             "ACTIVE",
+		Requester:         "user@example.com",
+		Entitlement:       "projects/p/locations/global/entitlements/e",
 		RequestedDuration: time.Hour,
 		CreateTime:        time.Date(2026, 3, 18, 10, 0, 0, 0, time.UTC),
 		ActivateTime:      time.Date(2026, 3, 18, 10, 5, 0, 0, time.UTC),

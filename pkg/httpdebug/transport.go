@@ -113,5 +113,5 @@ func (t *tracer) log(id uint64, event, format string, args ...any) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	// A logging failure must not turn a successful API write into a failure.
-	io.WriteString(t.writer, line)
+	_, _ = io.WriteString(t.writer, line)
 }

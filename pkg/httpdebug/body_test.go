@@ -120,7 +120,7 @@ func TestRequestSnapshotAlreadyCanceled(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				var trace bytes.Buffer
 				ctx := WithTrace(t.Context(), &trace, 8)
-				want := error(context.Canceled)
+				want := context.Canceled
 				switch mode {
 				case "deadline":
 					var cancel context.CancelFunc
