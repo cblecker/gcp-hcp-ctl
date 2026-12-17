@@ -17,6 +17,7 @@ RUN set -eux; \
     case "$APP_VERSION" in refs/tags/*) APP_VERSION="${APP_VERSION#refs/tags/}";; esac; \
     [ -n "$APP_DATE" ] || APP_DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"; \
     SAFE_VERSION="${APP_VERSION//\//-}"; \
+    SAFE_VERSION="${SAFE_VERSION#v}"; \
     MODULE=github.com/openshift-online/gcp-hcp-ctl; \
     LDFLAGS="-X ${MODULE}/pkg/cli.version=${APP_VERSION} -X ${MODULE}/pkg/cli.commit=${APP_COMMIT} -X ${MODULE}/pkg/cli.date=${APP_DATE} -X ${MODULE}/pkg/update.ReleaseBuild=true"; \
     mkdir -p bin releases; \

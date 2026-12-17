@@ -39,6 +39,9 @@ module=github.com/openshift-online/gcp-hcp-ctl
 build_date=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 ldflags="-X $module/pkg/cli.version=$release_tag -X $module/pkg/cli.commit=$release_commit -X $module/pkg/cli.date=$build_date -X $module/pkg/update.ReleaseBuild=true"
 release_files=()
+# The Konflux release pipeline prepends "v" to the version in the checksum
+# file name, so osd releases name it without the tag's "v".
+checksums_version="${release_tag#v}"
 
 # Tags from before the osd rename still carry cmd/gcphcpctl. Build them with
 # their historical binary, archive, and checksums names so a manual rebuild of
@@ -48,6 +51,7 @@ entry_point=./cmd/osd
 if [[ -d "$build_dir/source/cmd/gcphcpctl" ]]; then
     binary_base=gcphcpctl
     entry_point=./cmd/gcphcpctl
+    checksums_version="$release_tag"
     printf 'Pre-rename tag: building %s with historical gcphcpctl names\n' "$release_tag"
 fi
 
@@ -92,7 +96,7 @@ done
         sha256sum "${release_files[@]}"
     else
         shasum -a 256 "${release_files[@]}"
-    fi > "${binary_base}_${release_tag}_SHA256SUMS"
+    fi > "${binary_base}_${checksums_version}_SHA256SUMS"
 )
 
 # Replace the output only after all builds succeed; preserve previous contents.

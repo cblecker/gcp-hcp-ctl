@@ -72,6 +72,9 @@ func Install(ctx context.Context, release *Release, opts *InstallOptions) (*Inst
 	}
 	checksums := findAsset(release, ChecksumsAssetName(release.TagName))
 	if checksums == nil {
+		checksums = findAsset(release, legacyChecksumsAssetName(release.TagName))
+	}
+	if checksums == nil {
 		return nil, fmt.Errorf("release %s has no %s asset", release.TagName, ChecksumsAssetName(release.TagName))
 	}
 	exe := opts.Executable

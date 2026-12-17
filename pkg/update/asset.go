@@ -38,8 +38,17 @@ func AssetName(goos, goarch string) (string, error) {
 	return fmt.Sprintf("osd_%s_%s.%s", osName, goarch, extension), nil
 }
 
-// ChecksumsAssetName returns the release's checksum file name.
+// ChecksumsAssetName returns the release's checksum file name,
+// osd_<version>_SHA256SUMS, where <version> is the tag without its leading
+// "v". The Konflux release pipeline derives the GitHub tag from this name
+// and prepends "v" itself, so tag v1.2.3 publishes osd_1.2.3_SHA256SUMS.
 func ChecksumsAssetName(tag string) string {
+	return fmt.Sprintf("osd_%s_SHA256SUMS", strings.TrimPrefix(tag, "v"))
+}
+
+// legacyChecksumsAssetName is the checksum file name used by releases up to
+// v0.0.15, which kept the tag's leading "v".
+func legacyChecksumsAssetName(tag string) string {
 	return fmt.Sprintf("osd_%s_SHA256SUMS", tag)
 }
 
