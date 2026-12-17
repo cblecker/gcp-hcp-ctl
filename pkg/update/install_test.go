@@ -97,6 +97,30 @@ func TestInstallWindowsZipArchive(t *testing.T) {
 	}
 }
 
+func TestInstallLegacyChecksumsName(t *testing.T) {
+	// Releases up to v0.0.15 named the checksum file with the tag's "v".
+	assets := releaseAssets(t, []byte("new-binary"))
+	assets[legacyChecksumsAssetName("v0.2.0")] = assets[ChecksumsAssetName("v0.2.0")]
+	delete(assets, ChecksumsAssetName("v0.2.0"))
+	server, release, _ := newFakeGitHub(t, "v0.2.0", assets)
+	client := NewClient(WithBaseURL(server.URL))
+
+	exe := filepath.Join(t.TempDir(), "osd")
+	if err := os.WriteFile(exe, []byte("old-binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Install(context.Background(), release, &InstallOptions{Client: client, Executable: exe}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	got, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "new-binary" {
+		t.Errorf("executable content = %q, want the new binary", got)
+	}
+}
+
 func TestInstallChecksumMismatch(t *testing.T) {
 	assets := releaseAssets(t, []byte("new-binary"))
 	// Corrupt the checksum so the verified archive no longer matches.

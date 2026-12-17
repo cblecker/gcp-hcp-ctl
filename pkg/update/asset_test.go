@@ -41,8 +41,11 @@ func TestAssetName(t *testing.T) {
 }
 
 func TestChecksumsAssetName(t *testing.T) {
-	if got := ChecksumsAssetName("v0.2.0"); got != "osd_v0.2.0_SHA256SUMS" {
+	if got := ChecksumsAssetName("v0.2.0"); got != "osd_0.2.0_SHA256SUMS" {
 		t.Errorf("ChecksumsAssetName = %q", got)
+	}
+	if got := legacyChecksumsAssetName("v0.2.0"); got != "osd_v0.2.0_SHA256SUMS" {
+		t.Errorf("legacyChecksumsAssetName = %q", got)
 	}
 }
 
