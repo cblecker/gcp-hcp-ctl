@@ -72,7 +72,7 @@ emits only the resource.
 	cmd.Flags().StringVar(&opts.instanceType, "instance-type", "n2-standard-4", "GCE machine type")
 	cmd.Flags().Int64Var(&opts.diskSize, "disk-size", 100, "Boot disk size in GB")
 	cmd.Flags().StringVar(&opts.diskType, "disk-type", "pd-balanced", "Boot disk type: pd-standard, pd-ssd, pd-balanced")
-	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone in the configured region")
+	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone in the cluster's region, e.g. us-central1-a")
 	cmd.Flags().StringVar(&opts.subnet, "subnet", "", "GCP subnet name")
 	cmd.Flags().StringVar(&opts.version, "version", "", "Exact OCP release version, e.g. 5.0.4 (defaults to the cluster version)")
 	cmd.Flags().StringVar(&opts.channelGroup, "channel-group", "stable", "Channel group: stable, fast, candidate, eus")
@@ -199,13 +199,15 @@ func (o *createOptions) validateZoneAgainstCluster(ctx context.Context, client *
 // warnConfiguredRegionMismatch advises when the zone's region differs from the
 // configured region. The configured region only selects an endpoint; it may
 // target a different deployment or be shared configuration, so a mismatch is
-// advisory and never blocks the request.
+// advisory and never blocks the request. The write is best-effort: a failed
+// warning (for example a closed stderr) must not fail the create; the payload
+// output path reports its own write errors.
 func warnConfiguredRegionMismatch(errOut io.Writer, zone, configuredRegion string) {
 	if configuredRegion == "" {
 		return
 	}
 	if zoneRegion := regionFromZoneString(zone); zoneRegion != configuredRegion {
-		fmt.Fprintf(errOut, "Warning: --zone %q is in region %q, which differs from the configured region %q\n", zone, zoneRegion, configuredRegion)
+		_, _ = fmt.Fprintf(errOut, "Warning: --zone %q is in region %q, which differs from the configured region %q\n", zone, zoneRegion, configuredRegion)
 	}
 }
 

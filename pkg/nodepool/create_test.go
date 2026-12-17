@@ -280,17 +280,21 @@ func clusterHandler(t *testing.T, region string, clusterCode int) http.HandlerFu
 		w.Header().Set("Content-Type", "application/json")
 		if clusterCode != http.StatusOK {
 			w.WriteHeader(clusterCode)
-			_, _ = w.Write([]byte(`{"kind":"Status","status":"Failure"}`))
+			if _, err := w.Write([]byte(`{"kind":"Status","status":"Failure"}`)); err != nil {
+				t.Error(err)
+			}
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		if err := json.NewEncoder(w).Encode(map[string]any{
 			"apiVersion": "gcp.managed.openshift.io/v1",
 			"kind":       "Cluster",
 			"metadata":   map[string]any{"name": "my-cluster"},
 			"spec": map[string]any{
 				"platform": map[string]any{"gcp": map[string]any{"region": region}},
 			},
-		})
+		}); err != nil {
+			t.Error(err)
+		}
 	}
 }
 
@@ -343,7 +347,9 @@ func TestCreateAcceptsZoneMatchingClusterRegionOverConfiguredRegion(t *testing.T
 		pool.UID = "server-nodepool-id"
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(pool)
+		if err := json.NewEncoder(w).Encode(pool); err != nil {
+			t.Error(err)
+		}
 	})
 	out, stderr, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-central1"}, handler,
 		"create", "workers", "--cluster", "my-cluster", "--zone", "us-east1-b", "--subnet", "my-subnet")
@@ -379,7 +385,9 @@ func TestCreateSkipsZoneCheckWhenClusterUnreadable(t *testing.T) {
 				}
 				pool.UID = "server-nodepool-id"
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(pool)
+				if err := json.NewEncoder(w).Encode(pool); err != nil {
+					t.Error(err)
+				}
 			})
 			_, stderr, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-central1"}, handler,
 				"create", "workers", "--cluster", "my-cluster", "--zone", "us-central1-a", "--subnet", "my-subnet")
