@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - misspell
+    - predeclared
+    - revive
+    - unconvert
+  settings:
+    errcheck:
+      # HTTP response writes — errors are unrecoverable after headers are sent.
+      exclude-functions:
+        - (net/http.ResponseWriter).Write
+        - (*encoding/json.Encoder).Encode
+    revive:
+      # Curated ruleset: revive's defaults are dominated by doc-comment
+      # requirements this codebase does not follow.
+      rules:
+        - name: import-shadowing
+  exclusions:
+    generated: lax
+    presets:
+      # EXC0001: Close/Flush/os.Remove(All)/standard-stream writes/Setenv —
+      # almost all programs ignore these errors and in most cases it's ok.
+      # Same policy gecko's modules lint under.
+      - std-error-handling
+    rules:
+      # Tests routinely omit secondary error checks in helpers where the
+      # primary assertion is on the response status code.
+      - linters:
+          - errcheck
+        path: '_test\.go$'
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

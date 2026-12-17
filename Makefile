@@ -24,8 +24,8 @@ build-ops: ## Build the standalone osd-ops plugin binary
 test: ## Run unit tests
 	go test -race ./...
 
-lint: ## Run go vet
-	go vet ./...
+lint: ## Run golangci-lint (includes go vet)
+	go tool golangci-lint run
 
 clean: ## Remove build artifacts
 	rm -rf bin/
