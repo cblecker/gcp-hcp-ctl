@@ -559,12 +559,15 @@ func TestBuildPayloadFromConfigs(t *testing.T) {
 			"subnetName":  "sub-1",
 		}
 		netFile := filepath.Join(dir, "net.json")
-		netData, _ := json.Marshal(netConfig)
+		netData, err := json.Marshal(netConfig)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(netFile, netData, 0644); err != nil {
 			t.Fatal(err)
 		}
 
-		_, err := buildPayloadFromConfigs(iamFile, netFile, buildPayloadOptions{
+		_, err = buildPayloadFromConfigs(iamFile, netFile, buildPayloadOptions{
 			clusterName: "cl", infraID: "cl", region: "us-east1", oidcEndpoint: "https://oidc.test",
 		})
 		assertErrorMsgContains(t, err, `network config region "europe-west1" does not match configured region "us-east1"`)
