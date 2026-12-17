@@ -161,7 +161,7 @@ func TestVerbosityRoleBindingCreate(t *testing.T) {
 						w.Header().Set("X-Private", "private-response-header")
 						w.Header().Set("Set-Cookie", "session=private-cookie")
 						w.WriteHeader(http.StatusCreated)
-						_, _ = w.Write(responseJSON)
+						w.Write(responseJSON)
 					}))
 					defer server.Close()
 					client, err := platformapi.NewClientForTest(server.URL, "customer")

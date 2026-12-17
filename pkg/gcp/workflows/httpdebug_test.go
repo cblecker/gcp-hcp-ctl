@@ -112,19 +112,19 @@ func TestWorkflowRESTTraceHooks(t *testing.T) {
 				if r.Header.Get("Authorization") != "Bearer fake-workflow-token" {
 					t.Error("authentication header changed")
 				}
-				switch {
-				case r.URL.Path == "/v1/"+workflowExecution+"/callbacks":
+				switch r.URL.Path {
+				case "/v1/" + workflowExecution + "/callbacks":
 					if r.Method != http.MethodGet {
 						t.Errorf("callback list method = %s", r.Method)
 					}
 					fmt.Fprintf(w, `{"callbacks":[{"name":%q,"method":"POST"}]}`, workflowCallback)
-				case r.URL.Path == "/v1/"+workflowCallback:
+				case "/v1/" + workflowCallback:
 					body, err := io.ReadAll(r.Body)
 					if err != nil || string(body) != `{"message":"private-callback-payload"}` || r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" {
 						t.Errorf("callback request changed: method=%s body=%q error=%v", r.Method, body, err)
 					}
 					w.WriteHeader(http.StatusNoContent)
-				case r.URL.Path == "/v3/tagBindings":
+				case "/v3/tagBindings":
 					if r.Method != http.MethodGet || !strings.HasPrefix(r.URL.Query().Get("parent"), "//workflows.googleapis.com/projects/test-project/locations/us-central1/workflows/") {
 						t.Errorf("tag request changed: %s %s", r.Method, r.URL)
 					}

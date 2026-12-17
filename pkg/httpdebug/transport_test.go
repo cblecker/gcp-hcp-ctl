@@ -24,7 +24,7 @@ func TestTraceRequestMetadataWithoutChangingPayloads(t *testing.T) {
 		}
 		w.Header().Set("Set-Cookie", "private-cookie")
 		w.WriteHeader(http.StatusCreated)
-		_, _ = io.WriteString(w, "private-response-body")
+		io.WriteString(w, "private-response-body")
 	}))
 	defer server.Close()
 

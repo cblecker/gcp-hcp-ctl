@@ -36,7 +36,7 @@ func TestCheckReadiness(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet {
 					t.Errorf("readiness attempted a write: %s %s", r.Method, r.URL.Path)
-					http.Error(w, "unexpected write", 405)
+					http.Error(w, "unexpected write", http.StatusMethodNotAllowed)
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")
@@ -44,19 +44,19 @@ func TestCheckReadiness(t *testing.T) {
 				case strings.HasSuffix(r.URL.Path, "/billingInfo"):
 					if tc.billingCode != 0 {
 						w.WriteHeader(tc.billingCode)
-						_, _ = w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
+						w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
 						return
 					}
-					_ = json.NewEncoder(w).Encode(map[string]bool{"billingEnabled": tc.billing})
+					json.NewEncoder(w).Encode(map[string]bool{"billingEnabled": tc.billing})
 				case strings.HasSuffix(r.URL.Path, "/services:batchGet"):
 					serviceHandler(w, r)
 				case r.URL.Path == "/v1/projects/test-project":
 					if tc.projectCode != 0 {
 						w.WriteHeader(tc.projectCode)
-						_, _ = w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
+						w.Write([]byte(`{"error":{"code":403,"message":"denied"}}`))
 						return
 					}
-					_ = json.NewEncoder(w).Encode(map[string]string{"lifecycleState": tc.state})
+					json.NewEncoder(w).Encode(map[string]string{"lifecycleState": tc.state})
 				default:
 					t.Errorf("unexpected request: %s", r.URL.Path)
 					http.NotFound(w, r)
@@ -108,9 +108,9 @@ func TestCheckReadinessServiceUsageError(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				switch r.URL.Path {
 				case "/v1/projects/test-project":
-					_ = json.NewEncoder(w).Encode(&cloudresourcemanager.Project{LifecycleState: "ACTIVE", ProjectNumber: tc.projectNumber})
+					json.NewEncoder(w).Encode(&cloudresourcemanager.Project{LifecycleState: "ACTIVE", ProjectNumber: tc.projectNumber})
 				case "/v1/projects/test-project/billingInfo":
-					_ = json.NewEncoder(w).Encode(map[string]bool{"billingEnabled": true})
+					json.NewEncoder(w).Encode(map[string]bool{"billingEnabled": true})
 				case "/v1/projects/test-project/services:batchGet":
 					w.WriteHeader(http.StatusForbidden)
 					body := map[string]any{"code": http.StatusForbidden, "message": "SERVICE_DISABLED"}
@@ -120,7 +120,7 @@ func TestCheckReadinessServiceUsageError(t *testing.T) {
 							"metadata": map[string]string{"service": tc.service, "consumer": tc.consumer},
 						}}
 					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"error": body})
+					json.NewEncoder(w).Encode(map[string]any{"error": body})
 				default:
 					t.Errorf("unexpected request: %s", r.URL.Path)
 					http.NotFound(w, r)

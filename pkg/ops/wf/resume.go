@@ -46,7 +46,6 @@ Examples:
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			execName := fmt.Sprintf("projects/%s/locations/%s/workflows/%s/executions/%s",
 				project, region, workflowName, execID)
 

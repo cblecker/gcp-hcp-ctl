@@ -50,7 +50,6 @@ Examples:
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			data := map[string]interface{}{
 				"resource_type": resourceType,
 				"name":          resourceName,

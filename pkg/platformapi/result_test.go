@@ -114,7 +114,7 @@ func TestLiveHTTPClassification(t *testing.T) {
 				}
 				w.Header().Set("Content-Type", tt.contentType)
 				w.WriteHeader(tt.code)
-				_, _ = w.Write([]byte(tt.body))
+				w.Write([]byte(tt.body))
 			})
 			err := tt.call(client)
 			if tt.transport {
@@ -142,7 +142,7 @@ func TestVersionGetSuccess(t *testing.T) {
 			t.Errorf("request = %s %s", r.Method, r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(versionJSON))
+		w.Write([]byte(versionJSON))
 	})
 	version, err := client.Versions().Get(context.Background(), "5.0.13")
 	if err != nil {
@@ -213,7 +213,7 @@ func TestSuccessfulStatusDecodeFailures(t *testing.T) {
 				requests.Add(1)
 				w.Header().Set("Content-Type", tt.contentType)
 				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte(tt.body))
+				w.Write([]byte(tt.body))
 			})
 			err := tt.call(client)
 			if err == nil || err.Error() != tt.want {
@@ -255,7 +255,7 @@ func TestUncertainWriteOutcomes(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				w.Header().Set("Retry-After", "0") // client-go would otherwise retry writes.
 				w.WriteHeader(tt.code)
-				_, _ = w.Write([]byte(tt.body))
+				w.Write([]byte(tt.body))
 			})
 			var err error
 			if tt.method == "POST" {
@@ -356,7 +356,7 @@ func TestSuccessfulMethodsAndPUTHelper(t *testing.T) {
 		default:
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
-		_, _ = w.Write([]byte(body))
+		w.Write([]byte(body))
 	})
 	ctx := context.Background()
 	cluster, err := client.Clusters().Create(ctx, "test-project", &gcpv1.Cluster{ObjectMeta: metav1.ObjectMeta{Name: "test-cluster"}})
@@ -426,7 +426,7 @@ func TestPUTHelperFailureIsIdempotent(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
-		_, _ = w.Write([]byte(`{"error":"internal_error"}`))
+		w.Write([]byte(`{"error":"internal_error"}`))
 	})
 	response := client.restClient.Put().MaxRetries(0).Namespace("test-project").Resource("clusters").Name("test-cluster").Body(&gcpv1.Cluster{}).Do(context.Background())
 	err := normalizeResult(response, http.MethodPut, "clusters", "test-cluster", false)
@@ -517,7 +517,7 @@ func TestAllLiveMethodsNormalizeFailure(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				w.Header().Set("Retry-After", "1")
 				w.WriteHeader(http.StatusForbidden)
-				_, _ = w.Write([]byte(`{"error":"forbidden"}`))
+				w.Write([]byte(`{"error":"forbidden"}`))
 			})
 			err := fmt.Errorf("command context: %w", tt.call(t, client))
 			var got *HTTPError
@@ -593,7 +593,7 @@ func TestBothCreatesTransportFailures(t *testing.T) {
 func TestCanceledRequestAndInvalidSuccessBodyAreSafe(t *testing.T) {
 	client := testRESTClient(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"kind":"Cluster","metadata":` + `"Bearer synthetic-token"`))
+		w.Write([]byte(`{"kind":"Cluster","metadata":` + `"Bearer synthetic-token"`))
 	})
 	_, err := client.Clusters().Get(context.Background(), client.Namespace(), "test-cluster")
 	var decode *responseDecodeError
@@ -645,7 +645,7 @@ func TestLiveResponseShapeMatrix(t *testing.T) {
 			client := testRESTClient(t, func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", tt.contentType)
 				w.WriteHeader(tt.code)
-				_, _ = w.Write([]byte(tt.body))
+				w.Write([]byte(tt.body))
 			})
 			_, err := client.Clusters().Get(context.Background(), client.Namespace(), "test-cluster")
 			if err == nil || err.Error() != tt.want {
@@ -703,7 +703,7 @@ func TestCreatesUncertainMatrix(t *testing.T) {
 					w.Header().Set("Content-Type", "application/json")
 					w.Header().Set("Retry-After", "1")
 					w.WriteHeader(tc.code)
-					_, _ = w.Write([]byte(tc.body))
+					w.Write([]byte(tc.body))
 				})
 				var err error
 				switch resource {

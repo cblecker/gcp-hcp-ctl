@@ -151,17 +151,17 @@ func TestApplyCreatesEverything(t *testing.T) {
 	if err := apply(t.Context(), preview, cloud, receipt, logr.Discard()); err != nil {
 		t.Fatal(err)
 	}
-	plan := preview.Plan
-	if len(cloud.createdRoles) != len(plan.CustomRoles) {
-		t.Errorf("roles created = %d, want %d", len(cloud.createdRoles), len(plan.CustomRoles))
+	appliedPlan := preview.Plan
+	if len(cloud.createdRoles) != len(appliedPlan.CustomRoles) {
+		t.Errorf("roles created = %d, want %d", len(cloud.createdRoles), len(appliedPlan.CustomRoles))
 	}
-	if len(cloud.createdAccounts) != len(plan.ServiceAccounts) {
-		t.Errorf("accounts created = %d, want %d", len(cloud.createdAccounts), len(plan.ServiceAccounts))
+	if len(cloud.createdAccounts) != len(appliedPlan.ServiceAccounts) {
+		t.Errorf("accounts created = %d, want %d", len(cloud.createdAccounts), len(appliedPlan.ServiceAccounts))
 	}
-	if len(cloud.createdPools) != 1 || cloud.createdPools[0] != plan.WorkloadIdentityPool {
+	if len(cloud.createdPools) != 1 || cloud.createdPools[0] != appliedPlan.WorkloadIdentityPool {
 		t.Errorf("pools created = %v", cloud.createdPools)
 	}
-	if len(cloud.createdProviders) != 1 || cloud.createdProviders[0] != plan.WorkloadIdentityProvider.ID {
+	if len(cloud.createdProviders) != 1 || cloud.createdProviders[0] != appliedPlan.WorkloadIdentityProvider.ID {
 		t.Errorf("providers created = %v", cloud.createdProviders)
 	}
 	// Project bindings are batched: one policy write covering every member,
@@ -173,15 +173,15 @@ func TestApplyCreatesEverything(t *testing.T) {
 	for _, grant := range cloud.projectGrants {
 		grantedRoles += len(grant.Roles)
 	}
-	if grantedRoles != len(plan.ProjectRoleBindings) {
-		t.Errorf("project roles granted = %d, want %d", grantedRoles, len(plan.ProjectRoleBindings))
+	if grantedRoles != len(appliedPlan.ProjectRoleBindings) {
+		t.Errorf("project roles granted = %d, want %d", grantedRoles, len(appliedPlan.ProjectRoleBindings))
 	}
-	wantAccountGrants := len(plan.WorkloadIdentityBindings) + len(plan.WorkerServiceAccountGrants)
+	wantAccountGrants := len(appliedPlan.WorkloadIdentityBindings) + len(appliedPlan.WorkerServiceAccountGrants)
 	if len(cloud.accountRoleGrants) != wantAccountGrants {
 		t.Errorf("account grants = %d, want %d", len(cloud.accountRoleGrants), wantAccountGrants)
 	}
-	wantResources := len(plan.CustomRoles) + len(plan.ServiceAccounts) + 2 +
-		len(plan.ProjectRoleBindings) + len(plan.WorkloadIdentityBindings) + len(plan.WorkerServiceAccountGrants)
+	wantResources := len(appliedPlan.CustomRoles) + len(appliedPlan.ServiceAccounts) + 2 +
+		len(appliedPlan.ProjectRoleBindings) + len(appliedPlan.WorkloadIdentityBindings) + len(appliedPlan.WorkerServiceAccountGrants)
 	if len(receipt.Resources) != wantResources {
 		t.Errorf("receipt resources = %d, want %d", len(receipt.Resources), wantResources)
 	}

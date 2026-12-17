@@ -150,7 +150,9 @@ func TestFailedExecutionPreservesSeparatePayloadWithoutJSONExposure(t *testing.T
 			t.Fatal(err)
 		}
 		var parsed map[string]interface{}
-		json.Unmarshal(data, &parsed)
+		if err := json.Unmarshal(data, &parsed); err != nil {
+			t.Fatal(err)
+		}
 		if _, ok := parsed["ErrorPayload"]; ok {
 			t.Fatal("new payload must not change old serialized results")
 		}

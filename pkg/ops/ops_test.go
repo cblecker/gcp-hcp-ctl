@@ -58,12 +58,12 @@ func TestResourceTypeExpand_FullNamesPassThrough(t *testing.T) {
 		"hostedclusters", "nodepools", "hostedcontrolplanes",
 	}
 
+	// Full names must not appear in the map: they pass through unchanged
+	// (handled by the command logic, not the map).
 	for _, name := range fullNames {
 		if _, ok := resourceTypeExpand[name]; ok {
-			continue
+			t.Errorf("full name %q is in resourceTypeExpand; it should pass through unchanged", name)
 		}
-		// Full plural names that aren't in the map should pass through unchanged
-		// (handled by the command logic, not the map)
 	}
 }
 

@@ -50,7 +50,7 @@ func verifyOwnGrants(grants []*pb.Grant, entitlement string, now time.Time) (boo
 		if g.State != pb.Grant_ACTIVE {
 			continue
 		}
-		if g.ExternallyModified || g.RequestedDuration == nil || g.RequestedDuration.CheckValid() != nil || g.RequestedDuration.Seconds > int64((1<<63-1)/int64(time.Second))-1 || g.RequestedDuration.AsDuration() <= 0 {
+		if g.ExternallyModified || g.RequestedDuration == nil || g.RequestedDuration.CheckValid() != nil || g.RequestedDuration.Seconds > int64((1<<63-1)/time.Second)-1 || g.RequestedDuration.AsDuration() <= 0 {
 			return false, fmt.Errorf("PAM grant expiry cannot be verified")
 		}
 		var activated time.Time

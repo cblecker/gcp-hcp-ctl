@@ -260,11 +260,11 @@ func isTransientStatus(code int) bool {
 // doWithRetry executes an HTTP request, retrying on transient status codes
 // (502, 503, 504) with exponential backoff. The bodyFunc is called on each
 // attempt to provide a fresh request body.
-func (c *Client) doWithRetry(ctx context.Context, httpClient *http.Client, method, url string, bodyFunc func() io.Reader, headers map[string]string) (*http.Response, error) {
+func (c *Client) doWithRetry(ctx context.Context, httpClient *http.Client, method, reqURL string, bodyFunc func() io.Reader, headers map[string]string) (*http.Response, error) {
 	backoff := initialBackoff
 
 	for attempt := 0; attempt <= maxRetries; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, method, url, bodyFunc())
+		req, err := http.NewRequestWithContext(ctx, method, reqURL, bodyFunc())
 		if err != nil {
 			return nil, fmt.Errorf("creating request: %w", err)
 		}
@@ -282,7 +282,7 @@ func (c *Client) doWithRetry(ctx context.Context, httpClient *http.Client, metho
 		}
 
 		// Drain body before retry to allow connection reuse.
-		io.Copy(io.Discard, resp.Body)
+		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 
 		fmt.Fprintf(os.Stderr,

@@ -246,12 +246,12 @@ func (c *Client) waitRegionOperation(ctx context.Context, opName string) error {
 	}
 }
 
-func formatOperationErrors(errors []*compute.OperationErrorErrors) string {
-	if len(errors) == 0 {
+func formatOperationErrors(opErrors []*compute.OperationErrorErrors) string {
+	if len(opErrors) == 0 {
 		return "unknown error"
 	}
 	var messages []string
-	for _, e := range errors {
+	for _, e := range opErrors {
 		messages = append(messages, fmt.Sprintf("%s: %s", e.Code, e.Message))
 	}
 	return strings.Join(messages, "; ")

@@ -127,7 +127,7 @@ func TestFollowerWriteGuardHTTPResponse(t *testing.T) {
 		w.Header().Set("Allow", http.MethodGet)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		_ = json.NewEncoder(w).Encode(metav1.Status{
+		json.NewEncoder(w).Encode(metav1.Status{
 			TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "Status"},
 			Status:   metav1.StatusFailure,
 			Reason:   metav1.StatusReasonMethodNotAllowed,
@@ -207,7 +207,7 @@ func TestNoFreeFormServerText(t *testing.T) {
 func TestHTTPErrorMetadataAndWrapping(t *testing.T) {
 	name := strings.Repeat("n", maxStoredResourceNameBytes+40)
 	err := newHTTPError("GET", "clusters", name, http.StatusForbidden, nil, []byte(`{"error":"forbidden"}`))
-	var wrapped error = fmt.Errorf("listing clusters: %w", err)
+	var wrapped = fmt.Errorf("listing clusters: %w", err)
 	var got *HTTPError
 	if !errors.As(wrapped, &got) || got != err {
 		t.Fatal("errors.As did not recover HTTPError")

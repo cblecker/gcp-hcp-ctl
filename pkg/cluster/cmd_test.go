@@ -505,7 +505,7 @@ func TestListClusterVersions(t *testing.T) {
 				t.Fatal(err)
 			}
 			client := clusterTestClient(t, http.StatusOK, string(body))
-			err, out, _ := executeClusterTestCommand(t, client, context.Background(), "list")
+			out, _, err := executeClusterTestCommand(t, client, context.Background(), "list")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -569,7 +569,7 @@ func clusterTestClient(t *testing.T, code int, body string) *platformapi.Client 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(code)
-		_, _ = w.Write([]byte(body))
+		w.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
 	client, err := platformapi.NewClientForTest(server.URL, "my-project")
@@ -579,7 +579,7 @@ func clusterTestClient(t *testing.T, code int, body string) *platformapi.Client 
 	return client
 }
 
-func executeClusterTestCommand(t *testing.T, client *platformapi.Client, ctx context.Context, args ...string) (error, string, string) {
+func executeClusterTestCommand(t *testing.T, client *platformapi.Client, ctx context.Context, args ...string) (string, string, error) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	root := &cobra.Command{Use: "osd", SilenceUsage: true}
@@ -594,7 +594,7 @@ func executeClusterTestCommand(t *testing.T, client *platformapi.Client, ctx con
 	root.AddCommand(group)
 	root.SetArgs(append([]string{"cluster"}, args...))
 	err := root.Execute()
-	return err, stdout.String(), stderr.String()
+	return stdout.String(), stderr.String(), err
 }
 
 func assertSafeClusterError(t *testing.T, err error, stdout, stderr, want string) {
@@ -637,7 +637,7 @@ func TestClusterCommandErrorBoundary(t *testing.T) {
 				kubeconfigPath = filepath.Join(t.TempDir(), "must-not-exist")
 				args = append(args, "--kubeconfig", kubeconfigPath)
 			}
-			err, out, stderr := executeClusterTestCommand(t, client, context.Background(), args...)
+			out, stderr, err := executeClusterTestCommand(t, client, context.Background(), args...)
 			assertSafeClusterError(t, err, out, stderr, tc.want)
 			t.Logf("stderr: %q", stderr)
 			if kubeconfigPath != "" {
@@ -653,7 +653,7 @@ func TestClusterCommandErrorBoundary(t *testing.T) {
 // suggested 'cluster get' to the deleted cluster's project.
 func TestClusterDeletePinsSuggestedGet(t *testing.T) {
 	client := clusterTestClient(t, 200, `{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"demo","namespace":"my-project"}}`)
-	err, out, _ := executeClusterTestCommand(t, client, context.Background(), "delete", "demo", "--confirm")
+	out, _, err := executeClusterTestCommand(t, client, context.Background(), "delete", "demo", "--confirm")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -668,7 +668,7 @@ func TestClusterLoginInheritsExpiredParentDeadline(t *testing.T) {
 	defer cancel()
 	start := time.Now()
 	kubeconfigPath := filepath.Join(t.TempDir(), "must-not-exist")
-	err, out, stderr := executeClusterTestCommand(t, client, ctx, "login", "missing", "--kubeconfig", kubeconfigPath)
+	out, stderr, err := executeClusterTestCommand(t, client, ctx, "login", "missing", "--kubeconfig", kubeconfigPath)
 	assertSafeClusterError(t, err, out, stderr, `resolving cluster endpoint: looking up cluster "missing" in project "my-project": request timed out`)
 	t.Logf("stderr: %q", stderr)
 	if !errors.Is(err, context.DeadlineExceeded) {

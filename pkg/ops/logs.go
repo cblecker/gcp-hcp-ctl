@@ -47,7 +47,6 @@ Examples:
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			if namespace == "" {
 				return fmt.Errorf("--namespace is required for logs")
 			}

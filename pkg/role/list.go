@@ -1,11 +1,12 @@
 package role
 
 import (
+	"strconv"
+
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/internal/access"
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"github.com/spf13/cobra"
-	"strconv"
 )
 
 func newListCmd() *cobra.Command {

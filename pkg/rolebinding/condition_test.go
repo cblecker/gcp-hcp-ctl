@@ -2,13 +2,14 @@ package rolebinding
 
 import (
 	"encoding/json"
-	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"net/http"
 	"reflect"
 	"strings"
 	"testing"
 	"unicode"
 	"unicode/utf8"
+
+	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 )
 
 func TestParseCondition(t *testing.T) {

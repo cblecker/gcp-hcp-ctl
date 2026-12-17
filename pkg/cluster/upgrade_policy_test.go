@@ -14,7 +14,7 @@ import (
 )
 
 func TestClearUpgradePolicyRequiresConfirm(t *testing.T) {
-	err, _, _ := executeClusterTestCommand(t, nil, context.Background(), "clear-upgrade-policy", "upgrade-poc")
+	_, _, err := executeClusterTestCommand(t, nil, context.Background(), "clear-upgrade-policy", "upgrade-poc")
 	if err == nil || !strings.Contains(err.Error(), "--confirm") {
 		t.Fatalf("error = %v, want --confirm required error", err)
 	}
@@ -50,14 +50,14 @@ func TestClearUpgradePolicy(t *testing.T) {
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
+		w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
 	}))
 	t.Cleanup(server.Close)
 	client, err := platformapi.NewClientForTest(server.URL, "my-project")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err, _, _ := executeClusterTestCommand(t, client, context.Background(), "clear-upgrade-policy", "upgrade-poc", "--confirm"); err != nil {
+	if _, _, err := executeClusterTestCommand(t, client, context.Background(), "clear-upgrade-policy", "upgrade-poc", "--confirm"); err != nil {
 		t.Fatalf("clearing policy: %v", err)
 	}
 	if requests != 1 {
@@ -68,14 +68,14 @@ func TestClearUpgradePolicy(t *testing.T) {
 func TestClearUpgradePolicyOutputsNoneWhenPolicyAbsent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
+		w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
 	}))
 	t.Cleanup(server.Close)
 	client, err := platformapi.NewClientForTest(server.URL, "my-project")
 	if err != nil {
 		t.Fatal(err)
 	}
-	err, out, _ := executeClusterTestCommand(t, client, context.Background(), "clear-upgrade-policy", "upgrade-poc", "--confirm")
+	out, _, err := executeClusterTestCommand(t, client, context.Background(), "clear-upgrade-policy", "upgrade-poc", "--confirm")
 	if err != nil {
 		t.Fatalf("clearing policy: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestSetUpgradePolicyExclusions(t *testing.T) {
 					}
 				}
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
+				w.Write([]byte(`{"apiVersion":"gcp.managed.openshift.io/v1","kind":"Cluster","metadata":{"name":"upgrade-poc"}}`))
 			}))
 			t.Cleanup(server.Close)
 			client, err := platformapi.NewClientForTest(server.URL, "my-project")
@@ -144,7 +144,7 @@ func TestSetUpgradePolicyExclusions(t *testing.T) {
 				t.Fatal(err)
 			}
 			args := append([]string{"set-upgrade-policy", "upgrade-poc", "--start-time=2026-10-10T02:00:00Z", "--duration-seconds=14400", "--day=saturday"}, tc.flags...)
-			if err, _, _ := executeClusterTestCommand(t, client, context.Background(), args...); err != nil {
+			if _, _, err := executeClusterTestCommand(t, client, context.Background(), args...); err != nil {
 				t.Fatalf("setting policy: %v", err)
 			}
 			if requests != 1 {
@@ -155,7 +155,7 @@ func TestSetUpgradePolicyExclusions(t *testing.T) {
 }
 
 func TestSetUpgradePolicyRejectsConflictingExclusionFlags(t *testing.T) {
-	err, _, _ := executeClusterTestCommand(t, nil, context.Background(),
+	_, _, err := executeClusterTestCommand(t, nil, context.Background(),
 		"set-upgrade-policy", "upgrade-poc", "--start-time=2026-10-10T02:00:00Z", "--duration-seconds=14400", "--day=saturday",
 		"--clear-exclusions", "--exclusion=holiday,2026-12-20T00:00:00Z,2027-01-03T00:00:00Z")
 	if err == nil || !strings.Contains(err.Error(), "none of the others can be") {

@@ -427,18 +427,20 @@ func TestGeckoPreservesDecomposedUnicodeIdentity(t *testing.T) {
 	for _, mode := range []string{"get", "list", "delete"} {
 		t.Run(mode, func(t *testing.T) {
 			data := geckoRead(decomposed, 0, false)
-			if mode == "list" {
+			switch mode {
+			case "list":
 				data = geckoRead("", 0, false)
 				data["items"] = []interface{}{geckoObject(composed), geckoObject(decomposed)}
 				data["count"] = float64(2)
-			} else if mode == "delete" {
+			case "delete":
 				data = geckoAck("accepted")
 				data["name"] = decomposed
 			}
 			data["project_namespace"] = namespace
-			if mode == "get" {
+			switch mode {
+			case "get":
 				data["resource"].(map[string]interface{})["metadata"].(map[string]interface{})["namespace"] = namespace
-			} else if mode == "list" {
+			case "list":
 				for _, item := range data["items"].([]interface{}) {
 					item.(map[string]interface{})["metadata"].(map[string]interface{})["namespace"] = namespace
 				}

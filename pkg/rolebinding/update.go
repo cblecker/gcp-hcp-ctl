@@ -14,7 +14,7 @@ func newUpdateCmd() *cobra.Command {
 	var subject, role, platformRole string
 	var conditions []string
 	var parsed []gcpv1.RoleBindingRequirement
-	var clear bool
+	var clearConditions bool
 	cmd := &cobra.Command{
 		Use: "update <name>", Short: "Update supplied fields of a RoleBinding",
 		Long: `Update the subject, role reference, or condition of an existing RoleBinding.
@@ -49,7 +49,7 @@ permission-set replacement, this is a partial update.`,
 			if cmd.Flags().Changed("condition") {
 				patch.Conditions = &parsed
 			}
-			if clear {
+			if clearConditions {
 				empty := make([]gcpv1.RoleBindingRequirement, 0)
 				patch.Conditions = &empty
 			}
@@ -71,7 +71,7 @@ permission-set replacement, this is a partial update.`,
 	cmd.Flags().StringVar(&role, "role", "", "New custom Role name (exclusive with --platform-role)")
 	cmd.Flags().StringVar(&platformRole, "platform-role", "", "New PlatformRole name (exclusive with --role)")
 	cmd.Flags().StringArrayVar(&conditions, "condition", nil, "Replace complete requirement list (repeatable)")
-	cmd.Flags().BoolVar(&clear, "clear-conditions", false, "Clear conditions, broadening this grant")
+	cmd.Flags().BoolVar(&clearConditions, "clear-conditions", false, "Clear conditions, broadening this grant")
 	cmd.MarkFlagsMutuallyExclusive("condition", "clear-conditions")
 	cmd.MarkFlagsMutuallyExclusive("role", "platform-role")
 	setConditionHelp(cmd)

@@ -52,7 +52,7 @@ func obj(spec map[string]any) map[string]any {
 }
 func response(w http.ResponseWriter, value any) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(value)
+	json.NewEncoder(w).Encode(value)
 }
 func TestCreateConditionWire(t *testing.T) {
 	cases := []struct {
@@ -93,7 +93,7 @@ func TestCreateConditionWire(t *testing.T) {
 		}
 	}
 }
-func str(s string) *string { return &s }
+
 func TestUpdatePatch(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -324,7 +324,7 @@ func TestConditionStatesAndPreservation(t *testing.T) {
 			}
 			out, stderr, err := executeBinding(t, func(w http.ResponseWriter, r *http.Request) {
 				var patch map[string]any
-				_ = json.NewDecoder(r.Body).Decode(&patch)
+				json.NewDecoder(r.Body).Decode(&patch)
 				fields := patch["spec"].(map[string]any)
 				for k, v := range fields {
 					spec[k] = v
@@ -421,7 +421,7 @@ func TestPatchTransportFailure(t *testing.T) {
 			t.Error(e)
 			return
 		}
-		_ = conn.Close()
+		conn.Close()
 	}, "update", "grant", "--condition", `name In ["true"]`)
 	if err == nil || calls != 1 || strings.Contains(out+stderr, propagation) {
 		t.Fatalf("%v calls=%d %q %q", err, calls, out, stderr)

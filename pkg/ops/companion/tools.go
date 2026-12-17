@@ -21,9 +21,9 @@ type ToolExecutor struct {
 	Project string
 	Region  string
 
-	mu          sync.Mutex
-	wfClient    *workflows.Client
-	pamClient   *pamclient.Client
+	mu           sync.Mutex
+	wfClient     *workflows.Client
+	pamClient    *pamclient.Client
 	activeGrants []string // grant names created during this session
 }
 

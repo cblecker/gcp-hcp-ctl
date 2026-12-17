@@ -231,7 +231,7 @@ func TestRoleUpdateDroppedConnection(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		_ = conn.Close()
+		conn.Close()
 	}))
 	defer server.Close()
 	c, err := NewClientForTest(server.URL, "customer")

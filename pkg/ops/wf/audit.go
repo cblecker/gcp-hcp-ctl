@@ -45,7 +45,6 @@ Examples:
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
 
-
 			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 			defer cancel()
 

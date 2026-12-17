@@ -118,7 +118,7 @@ func TestCreatePayloadAndStreams(t *testing.T) {
 						}
 						w.Header().Set("Content-Type", "application/json")
 						w.WriteHeader(201)
-						_ = json.NewEncoder(w).Encode(obj)
+						json.NewEncoder(w).Encode(obj)
 					}, args...)
 					if err != nil || calls != 1 {
 						t.Fatalf("error=%v calls=%d", err, calls)
@@ -162,7 +162,7 @@ func TestUpdatePreservesMetadataAndReplaces(t *testing.T) {
 		obj := map[string]any{"apiVersion": apiVersion, "kind": "Role", "metadata": map[string]any{"name": "target", "namespace": "customer", "resourceVersion": "42", "uid": "original", "labels": map[string]any{"keep": "me"}}, "spec": map[string]any{"permissions": []string{"old"}}}
 		if r.Method == "PUT" {
 			var got map[string]any
-			_ = json.NewDecoder(r.Body).Decode(&got)
+			json.NewDecoder(r.Body).Decode(&got)
 			if !reflect.DeepEqual(got["metadata"], obj["metadata"]) {
 				t.Errorf("metadata changed: %v", got)
 			}
@@ -171,7 +171,7 @@ func TestUpdatePreservesMetadataAndReplaces(t *testing.T) {
 			}
 			obj = got
 		}
-		_ = json.NewEncoder(w).Encode(obj)
+		json.NewEncoder(w).Encode(obj)
 	}, "role", "update", "target", "--permission", "new", "-o", "json")
 	if err != nil || !reflect.DeepEqual(calls, []string{"GET", "PUT"}) {
 		t.Fatalf("%v %v", err, calls)

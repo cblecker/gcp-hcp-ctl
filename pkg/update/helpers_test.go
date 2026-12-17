@@ -47,7 +47,7 @@ func newFakeGitHub(t *testing.T, tag string, assets map[string][]byte) (*httptes
 	for _, name := range names {
 		content := assets[name]
 		mux.HandleFunc("/download/"+name, func(w http.ResponseWriter, _ *http.Request) {
-			_, _ = w.Write(content)
+			w.Write(content)
 		})
 		release.Assets = append(release.Assets, Asset{Name: name})
 	}

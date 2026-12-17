@@ -37,11 +37,11 @@ func writeVersionFixture(t *testing.T, w http.ResponseWriter, body []byte) {
 	}
 }
 
-func executeVersionTestCommand(t *testing.T, client *platformapi.Client, args ...string) (error, string, string) {
+func executeVersionTestCommand(t *testing.T, client *platformapi.Client, args ...string) (string, string, error) {
 	return executeVersionTestCommandWithFormat(t, client, "", args...)
 }
 
-func executeVersionTestCommandWithFormat(t *testing.T, client *platformapi.Client, configuredFormat string, args ...string) (error, string, string) {
+func executeVersionTestCommandWithFormat(t *testing.T, client *platformapi.Client, configuredFormat string, args ...string) (string, string, error) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	root := &cobra.Command{Use: "osd", SilenceUsage: true}
@@ -66,7 +66,7 @@ func executeVersionTestCommandWithFormat(t *testing.T, client *platformapi.Clien
 	root.AddCommand(group)
 	root.SetArgs(append([]string{"versions"}, args...))
 	err := root.Execute()
-	return err, stdout.String(), stderr.String()
+	return stdout.String(), stderr.String(), err
 }
 
 type failingVersionWriter struct{ err error }
@@ -115,7 +115,7 @@ func TestVersionCommandsUseConfiguredOutput(t *testing.T) {
 		{name: "explicit output overrides config", format: "yaml", args: []string{"get", "5.0.14", "-o", "json"}, want: `"kind": "Version"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err, stdout, stderr := executeVersionTestCommandWithFormat(t, client, tc.format, tc.args...)
+			stdout, stderr, err := executeVersionTestCommandWithFormat(t, client, tc.format, tc.args...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -155,7 +155,7 @@ func TestVersionListCommand(t *testing.T) {
 		}
 	})
 
-	err, stdout, stderr := executeVersionTestCommand(t, client, "list")
+	stdout, stderr, err := executeVersionTestCommand(t, client, "list")
 	if err != nil {
 		t.Fatalf("executing command: %v", err)
 	}
@@ -196,7 +196,7 @@ func TestVersionListMixedNamesHaveConsistentOrder(t *testing.T) {
 			})
 			for _, format := range []string{"text", "json", "yaml"} {
 				t.Run(format, func(t *testing.T) {
-					err, stdout, stderr := executeVersionTestCommand(t, client, "list", "-o", format)
+					stdout, stderr, err := executeVersionTestCommand(t, client, "list", "-o", format)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -241,7 +241,7 @@ func TestVersionListCommandContinuesWhenChannelsFail(t *testing.T) {
 }`))
 	})
 
-	err, stdout, stderr := executeVersionTestCommand(t, client, "list")
+	stdout, stderr, err := executeVersionTestCommand(t, client, "list")
 	if err != nil {
 		t.Fatalf("executing command: %v", err)
 	}
@@ -267,7 +267,7 @@ func TestVersionGetCommandYAML(t *testing.T) {
 }`))
 	})
 
-	err, stdout, stderr := executeVersionTestCommand(t, client, "get", "5.0.14", "-o", "yaml")
+	stdout, stderr, err := executeVersionTestCommand(t, client, "get", "5.0.14", "-o", "yaml")
 	if err != nil {
 		t.Fatalf("executing command: %v", err)
 	}
@@ -299,7 +299,7 @@ func TestVersionGetCommandNotFound(t *testing.T) {
 		writeVersionFixture(t, w, []byte(`{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound"}`))
 	})
 
-	err, stdout, _ := executeVersionTestCommand(t, client, "get", "5.0.99")
+	stdout, _, err := executeVersionTestCommand(t, client, "get", "5.0.99")
 	if err == nil || err.Error() != `getting version "5.0.99": not found` {
 		t.Fatalf("error = %v", err)
 	}
@@ -319,7 +319,7 @@ func TestVersionListCommandAPIError(t *testing.T) {
 	})
 	for _, format := range []string{"text", "json", "yaml"} {
 		t.Run(format, func(t *testing.T) {
-			err, stdout, _ := executeVersionTestCommand(t, client, "list", "-o", format)
+			stdout, _, err := executeVersionTestCommand(t, client, "list", "-o", format)
 			if err == nil || !strings.HasPrefix(err.Error(), "listing versions: ") {
 				t.Fatalf("error = %v, want version-list failure", err)
 			}
@@ -452,7 +452,7 @@ func TestVersionGetCommandContract(t *testing.T) {
 }`))
 		})
 
-		err, stdout, stderr := executeVersionTestCommand(t, client, "get", "5.0.14")
+		stdout, stderr, err := executeVersionTestCommand(t, client, "get", "5.0.14")
 		if err != nil {
 			t.Fatalf("executing command: %v", err)
 		}
@@ -476,7 +476,7 @@ func TestVersionGetCommandContract(t *testing.T) {
 }`))
 		})
 
-		err, stdout, _ := executeVersionTestCommand(t, client, "get", "4.16.0")
+		stdout, _, err := executeVersionTestCommand(t, client, "get", "4.16.0")
 		if err != nil {
 			t.Fatalf("executing command: %v", err)
 		}
@@ -546,7 +546,7 @@ func TestVersionListDefaultLabels(t *testing.T) {
 					t.Errorf("unexpected request path: %s", r.URL.Path)
 				}
 			})
-			err, stdout, stderr := executeVersionTestCommand(t, client, "list")
+			stdout, stderr, err := executeVersionTestCommand(t, client, "list")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -597,7 +597,7 @@ func TestVersionListResolvesDefaultPerChannel(t *testing.T) {
 			t.Errorf("unexpected request path: %s", r.URL.Path)
 		}
 	})
-	err, stdout, stderr := executeVersionTestCommand(t, client, "list")
+	stdout, stderr, err := executeVersionTestCommand(t, client, "list")
 	if err != nil {
 		t.Fatal(err)
 	}

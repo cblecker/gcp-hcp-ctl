@@ -6,8 +6,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/gcp/workflows"
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
 	"github.com/spf13/cobra"
 )
 
@@ -41,7 +41,6 @@ Examples:
 			project, _ := cmd.Flags().GetString("project")
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
-
 
 			ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 			defer cancel()

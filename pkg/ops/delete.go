@@ -13,9 +13,9 @@ import (
 
 func newDeleteCmd() *cobra.Command {
 	var (
-		namespace    string
-		gracePeriod  int
-		timeout      time.Duration
+		namespace   string
+		gracePeriod int
+		timeout     time.Duration
 	)
 
 	cmd := &cobra.Command{
@@ -48,7 +48,6 @@ Examples:
 			project, _ := cmd.Flags().GetString("project")
 			region, _ := cmd.Flags().GetString("region")
 			outputFormat, _ := cmd.Flags().GetString("output")
-
 
 			if namespace == "" {
 				return fmt.Errorf("--namespace is required")
