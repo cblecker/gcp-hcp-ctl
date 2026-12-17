@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/config"
 	"github.com/openshift-online/gcp-hcp-ctl/pkg/output"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 	"github.com/spf13/cobra"
@@ -25,7 +26,7 @@ type createOptions struct {
 	dryRun       bool
 }
 
-func newCreateCmd() *cobra.Command {
+func newCreateCmd(effective *config.Config) *cobra.Command {
 	opts := &createOptions{}
 
 	cmd := &cobra.Command{
@@ -59,7 +60,7 @@ emits only the resource.
 		},
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return opts.run(cmd, args[0])
+			return opts.run(cmd, args[0], effective.Region)
 		},
 	}
 
@@ -68,7 +69,7 @@ emits only the resource.
 	cmd.Flags().StringVar(&opts.instanceType, "instance-type", "n2-standard-4", "GCE machine type")
 	cmd.Flags().Int64Var(&opts.diskSize, "disk-size", 100, "Boot disk size in GB")
 	cmd.Flags().StringVar(&opts.diskType, "disk-type", "pd-balanced", "Boot disk type: pd-standard, pd-ssd, pd-balanced")
-	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone")
+	cmd.Flags().StringVar(&opts.zone, "zone", "", "GCP zone in the configured region")
 	cmd.Flags().StringVar(&opts.subnet, "subnet", "", "GCP subnet name")
 	cmd.Flags().StringVar(&opts.version, "version", "", "Exact OCP release version, e.g. 5.0.4 (defaults to the cluster version)")
 	cmd.Flags().StringVar(&opts.channelGroup, "channel-group", "stable", "Channel group: stable, fast, candidate, eus")
@@ -82,8 +83,8 @@ emits only the resource.
 	return cmd
 }
 
-func (o *createOptions) run(cmd *cobra.Command, npName string) error {
-	if err := o.validate(cmd.Flags().Changed("version")); err != nil {
+func (o *createOptions) run(cmd *cobra.Command, npName string, configuredRegion string) error {
+	if err := o.validate(cmd.Flags().Changed("version"), configuredRegion); err != nil {
 		return err
 	}
 
@@ -115,8 +116,11 @@ func (o *createOptions) run(cmd *cobra.Command, npName string) error {
 }
 
 // validate checks the create options against constraints the platform-api-server
-// enforces, surfacing friendly errors before the request is sent.
-func (o *createOptions) validate(versionProvided bool) error {
+// enforces, surfacing friendly errors before the request is sent. When a region
+// is configured, the zone must lie in that region: clusters are created in the
+// configured region, so a zone elsewhere is a mismatched name or the wrong
+// cluster, not a request the platform would accept.
+func (o *createOptions) validate(versionProvided bool, configuredRegion string) error {
 	switch o.diskType {
 	case "pd-standard", "pd-ssd", "pd-balanced":
 	default:
@@ -130,6 +134,14 @@ func (o *createOptions) validate(versionProvided bool) error {
 	}
 	if o.zone == "" {
 		return fmt.Errorf("--zone is required")
+	}
+	if !nodePoolZonePattern.MatchString(o.zone) {
+		return fmt.Errorf("--zone must be a GCP zone such as us-central1-a")
+	}
+	if configuredRegion != "" {
+		if zoneRegion := regionFromZoneString(o.zone); zoneRegion != configuredRegion {
+			return fmt.Errorf("--zone %q is in region %q, but the configured region is %q (set --region, OSD_REGION, or region in config)", o.zone, zoneRegion, configuredRegion)
+		}
 	}
 	if o.subnet == "" {
 		return fmt.Errorf("--subnet is required")

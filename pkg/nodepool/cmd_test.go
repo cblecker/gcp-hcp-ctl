@@ -570,6 +570,14 @@ func TestRegionFromZone(t *testing.T) {
 
 func executeNodepoolServer(t *testing.T, handler http.HandlerFunc, args ...string) (string, string, error) {
 	t.Helper()
+	return executeNodepoolServerWithConfig(t, &config.Config{}, handler, args...)
+}
+
+// executeNodepoolServerWithConfig runs the nodepool command group against a
+// test server with an explicit effective configuration, for tests that depend
+// on resolved values such as the configured region.
+func executeNodepoolServerWithConfig(t *testing.T, cfg *config.Config, handler http.HandlerFunc, args ...string) (string, string, error) {
+	t.Helper()
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	client, err := platformapi.NewClientForTest(server.URL, "my-project")
@@ -580,7 +588,7 @@ func executeNodepoolServer(t *testing.T, handler http.HandlerFunc, args ...strin
 	root := &cobra.Command{Use: "osd", SilenceUsage: true}
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)
-	group := NewNodePoolCmd(&config.Config{})
+	group := NewNodePoolCmd(cfg)
 	group.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
 		cmd.SetContext(context.WithValue(cmd.Context(), clientKey, client))
 		return nil

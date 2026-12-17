@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/openshift-online/gcp-hcp-ctl/pkg/config"
 	gcpv1 "github.com/openshift-online/gecko/platform-api/api/public/v1"
 )
 
@@ -28,7 +29,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	}
 
 	t.Run("When all options are valid it should not error", func(t *testing.T) {
-		if err := valid().validate(true); err != nil {
+		if err := valid().validate(true, ""); err != nil {
 			t.Errorf("expected no error, got %v", err)
 		}
 	})
@@ -36,7 +37,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When version is omitted it should inherit from the cluster", func(t *testing.T) {
 		o := valid()
 		o.version = ""
-		if err := o.validate(false); err != nil {
+		if err := o.validate(false, ""); err != nil {
 			t.Errorf("omitted version must be accepted: %v", err)
 		}
 	})
@@ -44,15 +45,50 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When zone is empty it should error", func(t *testing.T) {
 		o := valid()
 		o.zone = ""
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for empty zone")
+		}
+	})
+
+	t.Run("When zone is not a GCP zone name it should error", func(t *testing.T) {
+		for _, zone := range []string{"us-central1", "us-central1-", "us-central1-9", "uscentral1a", "Us-Central1-a"} {
+			o := valid()
+			o.zone = zone
+			if err := o.validate(true, ""); err == nil {
+				t.Errorf("expected error for zone %q", zone)
+			}
+		}
+	})
+
+	t.Run("When the zone region matches the configured region it should not error", func(t *testing.T) {
+		o := valid()
+		o.zone = "us-east-1-a"
+		if err := o.validate(true, "us-east-1"); err != nil {
+			t.Errorf("zone in the configured region must be accepted: %v", err)
+		}
+	})
+
+	t.Run("When the zone region differs from the configured region it should error", func(t *testing.T) {
+		o := valid()
+		o.zone = "us-east-1-a"
+		err := o.validate(true, "us-east1")
+		if err == nil || !strings.Contains(err.Error(), `--zone "us-east-1-a" is in region "us-east-1", but the configured region is "us-east1"`) {
+			t.Errorf("expected region mismatch error, got %v", err)
+		}
+	})
+
+	t.Run("When no region is configured it should skip the region cross-check", func(t *testing.T) {
+		o := valid()
+		o.zone = "northamerica-northeast2-a"
+		if err := o.validate(true, ""); err != nil {
+			t.Errorf("zone with no configured region must be accepted: %v", err)
 		}
 	})
 
 	t.Run("When subnet is empty it should error", func(t *testing.T) {
 		o := valid()
 		o.subnet = ""
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for empty subnet")
 		}
 	})
@@ -60,7 +96,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When channel group is invalid it should error", func(t *testing.T) {
 		o := valid()
 		o.channelGroup = "nightly"
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for invalid channel group")
 		}
 	})
@@ -68,7 +104,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When channel group is empty it should error", func(t *testing.T) {
 		o := valid()
 		o.channelGroup = ""
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for empty channel group")
 		}
 	})
@@ -76,7 +112,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When disk type is invalid it should error", func(t *testing.T) {
 		o := valid()
 		o.diskType = "pd-extreme"
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for invalid disk type")
 		}
 	})
@@ -84,7 +120,7 @@ func TestCreateOptionsValidate(t *testing.T) {
 	t.Run("When replicas is negative it should error", func(t *testing.T) {
 		o := valid()
 		o.replicas = -1
-		if err := o.validate(true); err == nil {
+		if err := o.validate(true, ""); err == nil {
 			t.Error("expected error for negative replicas")
 		}
 	})
@@ -222,7 +258,7 @@ func TestCreateDryRun(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", filepath.Join(t.TempDir(), "no-credentials.json"))
-			cmd := newCreateCmd()
+			cmd := newCreateCmd(&config.Config{})
 			var out bytes.Buffer
 			cmd.SetOut(&out)
 			cmd.SetErr(io.Discard)
@@ -253,6 +289,26 @@ func TestCreateDryRun(t *testing.T) {
 				t.Fatalf("unexpected node-pool request: %+v", np)
 			}
 		})
+	}
+}
+
+func TestCreateRejectsZoneOutsideConfiguredRegion(t *testing.T) {
+	// The incident: a zone carrying a mistyped region name ("us-east-1-a") while
+	// the configured region selects the us-east1 endpoint. The request must be
+	// rejected before any HTTP call, even when endpoint overrides bypass the
+	// discovery region check.
+	calls := 0
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	out, _, err := executeNodepoolServerWithConfig(t, &config.Config{Region: "us-east1"}, handler,
+		"create", "workers", "--cluster", "my-cluster", "--zone", "us-east-1-a", "--subnet", "my-subnet")
+	if err == nil || !strings.Contains(err.Error(), `--zone "us-east-1-a" is in region "us-east-1", but the configured region is "us-east1"`) {
+		t.Fatalf("error = %v, want region mismatch rejection", err)
+	}
+	if calls != 0 || out != "" {
+		t.Fatalf("calls = %d out = %q, want rejection before any request", calls, out)
 	}
 }
 
