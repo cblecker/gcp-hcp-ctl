@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/go-toolset:1.27.5-1797464484 AS builder
+FROM registry.access.redhat.com/ubi9/go-toolset:1.27.5-1797545153 AS builder
 
 ARG APP_VERSION=dev
 ARG APP_COMMIT=unknown
