@@ -1,0 +1,13 @@
+# Categories for GitHub-generated release notes. Used by
+# .github/workflows/release-notes.yml and the "Generate release notes" button.
+changelog:
+  categories:
+    - title: What's Changed
+      labels:
+        - "*"
+      exclude:
+        labels:
+          - area/dependency
+    - title: Dependency updates
+      labels:
+        - area/dependency

@@ -1,0 +1,68 @@
+name: Release notes
+
+# Konflux publishes GitHub releases with an empty description. Fill it with
+# GitHub-generated release notes (categories in .github/release.yml).
+# This only edits the release description. It never builds, uploads, or
+# replaces release assets, so the Konflux checksums and signature stay valid.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to fill in (for example v1.0.2)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-notes-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    name: Generate release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Fill an empty release description
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Skipping non-release tag '$RELEASE_TAG'."
+            exit 0
+          fi
+
+          body=$(gh release view "$RELEASE_TAG" --json body --jq .body)
+          if [[ -n "${body//[[:space:]]/}" ]]; then
+            echo "$RELEASE_TAG already has release notes; leaving them unchanged."
+            exit 0
+          fi
+
+          # Keep the generated body byte-for-byte in a file (jq -j adds no
+          # trailing newline); use a separate copy only for the empty check.
+          notes_file=$(mktemp)
+          gh api "repos/$GH_REPO/releases/generate-notes" \
+            -f tag_name="$RELEASE_TAG" | jq -j '.body // ""' > "$notes_file"
+          notes_check=$(<"$notes_file")
+          if [[ -z "${notes_check//[[:space:]]/}" ]]; then
+            echo "GitHub generated empty notes for $RELEASE_TAG." >&2
+            exit 1
+          fi
+
+          # The releases API has no conditional update, so re-check right
+          # before writing to avoid replacing notes a maintainer just added.
+          body=$(gh release view "$RELEASE_TAG" --json body --jq .body)
+          if [[ -n "${body//[[:space:]]/}" ]]; then
+            echo "$RELEASE_TAG gained release notes while generating; leaving them unchanged."
+            exit 0
+          fi
+
+          gh release edit "$RELEASE_TAG" --notes-file "$notes_file"
+          echo "Release notes added to $RELEASE_TAG."
