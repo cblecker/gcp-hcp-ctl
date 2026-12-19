@@ -4,7 +4,7 @@ go 1.26.6
 
 require (
 	cloud.google.com/go/privilegedaccessmanager v1.4.0
-	cloud.google.com/go/workflows v1.22.1
+	cloud.google.com/go/workflows v1.23.0
 	github.com/ergochat/readline v0.1.3
 	github.com/go-logr/logr v1.4.4
 	github.com/openshift-online/gecko/platform-api v0.1.1

@@ -18,8 +18,8 @@ cloud.google.com/go/longrunning v1.5.0 h1:aGonu6LHQl38DyozLs2jxGieI4Ixk+7GTnmHVc
 cloud.google.com/go/longrunning v1.5.0/go.mod h1:vjM1U85ZQuTv8lJoUBSA44HLWvM6BBFeaSJYGFF1Q00=
 cloud.google.com/go/privilegedaccessmanager v1.4.0 h1:fwufYpgYj7cRPQu7/RxgvNxXE2rLEw8Js5HMOOhxbuQ=
 cloud.google.com/go/privilegedaccessmanager v1.4.0/go.mod h1:1XIU/lEN6JvuWa0k7KV5cWmoMy5uXBHqsB4C7fvpt/M=
-cloud.google.com/go/workflows v1.22.1 h1:L8jaKQE/APrFzkXdG97sMz3qZoQGTEmofeYSob0QBYY=
-cloud.google.com/go/workflows v1.22.1/go.mod h1:ZwOblJ0nYnqoL5wUx6FUMiRPeh733Qm2j4pVsBY85q4=
+cloud.google.com/go/workflows v1.23.0 h1:guXjQSL7odsJDZdZGBkVFPpMvGHJqIS+v10LCaYM8kc=
+cloud.google.com/go/workflows v1.23.0/go.mod h1:mx9dJIKHyhVIQNm4yEobLVDUBK16doaJdk2Xut5O7aI=
 codeberg.org/chavacava/garif v0.2.1 h1:K9oYxSlvlXrHXyW26Z4q61bTpJDo1wbvXcYKar/F/LM=
 codeberg.org/chavacava/garif v0.2.1/go.mod h1:oHnDSmc0f9K1MeE+MQD/yjkiIB5Xsn5y3S9Dg96Xk84=
 codeberg.org/polyfloyd/go-errorlint v1.9.1 h1:4/UVu3tmmRFvO0biLkgU/YanLVLTfOgRRBq3zziOj2o=
