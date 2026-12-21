@@ -2,7 +2,7 @@
 # .github/workflows/release-notes.yml and the "Generate release notes" button.
 changelog:
   categories:
-    - title: What's Changed
+    - title: Changes
       labels:
         - "*"
       exclude:
